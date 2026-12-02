@@ -7,7 +7,7 @@
 **공포 0%, 미타와 보내는 하루** · *A day with Mita, no horror*<br>
 MiSide (AIHASTO) 0.93L용 BepInEx 6 IL2CPP 플러그인 · 한국어 · English · 日本語 · 中文
 <br>
-<a href=https://discord.gg/PTPV93Zd59><img src=https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&logo=discord&logoColor=white alt=Discord></a> <a href=https://ko-fi.com/zip_yogurt><img src=https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white alt=Ko-fi></a>
+<a href=https://discord.gg/jHMqFSDtq><img src=https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&logo=discord&logoColor=white alt=Discord></a> <a href=https://ko-fi.com/zip_yogurt><img src=https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white alt=Ko-fi></a>
 
 [![Release](https://img.shields.io/github/v/release/O3O-2022/MiSide-PeaceMode?label=%EB%B2%84%EC%A0%84&color=ff4fb4)](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/O3O-2022/MiSide-PeaceMode/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&color=9b3cf0)](https://github.com/O3O-2022/MiSide-PeaceMode/releases)
