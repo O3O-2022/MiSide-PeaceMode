@@ -20,6 +20,7 @@ YT = {"ko": "ko", "en": "en", "ja": "ja", "zh": "zh-Hans", "zht": "zh-Hant", "ru
       "it": "it", "es": "es-ES", "esla": "es-419", "pt": "pt-PT", "ptbr": "pt-BR", "sv": "sv", "tr": "tr", "id": "id",
       "fil": "fil", "vi": "vi", "th": "th", "ar": "ar", "arz": "ar-EG", "fa": "fa"}
 OLD_VIDEO = "https://youtu.be/mswlea_Ozpg"
+NEXUS = "https://www.nexusmods.com/miside/mods/809"
 
 
 def ts(sec):
@@ -63,7 +64,7 @@ def subs():
 
 def desc(lang):
     t = TR12[lang]
-    lines = [DOWNLOAD[lang], REPO_URL, "", t["intro"], ""] + ["• " + x for x in t["new"]] + [
+    lines = [DOWNLOAD[lang], REPO_URL, "Nexus Mods: " + NEXUS, "", t["intro"], ""] + ["• " + x for x in t["new"]] + [
         "", TR[lang]["notofficial"].format(pm=A.G[lang]["peace_mode"], cap=A.G[lang]["cap"], kind=A.G[lang]["kind"]) + ".", "", "v1.0 ▶ " + OLD_VIDEO, "", "#MiSide #Mita #mod"]
     return "\n".join(lines)
 

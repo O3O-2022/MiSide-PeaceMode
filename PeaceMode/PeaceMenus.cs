@@ -469,10 +469,11 @@ namespace MiSidePeaceMode
             else if (typing == Typing.ApiKey)
             {
                 PeaceMode.AiApiKey.Value = text;
+                var switched = PresetForKey(text);
                 ui.CloseInput();
                 typing = Typing.None;
                 RefreshAi();
-                ui.Toast(Loc.T("저장했어요"));
+                ui.Toast(switched != null ? Loc.F("저장했어요 · AI 서버를 {0}(으)로 바꿨어요", switched) : Loc.T("저장했어요"));
                 return;
             }
             else

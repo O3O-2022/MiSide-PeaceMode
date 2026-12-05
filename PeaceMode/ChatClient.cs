@@ -93,7 +93,7 @@ namespace MiSidePeaceMode
                     done.Enqueue(() => onError(Loc.T("서버가 요청을 계속 거절함")));
                 }
                 catch (TaskCanceledException) { done.Enqueue(() => onError(Loc.F("{0}초 안에 응답 없음", timeoutSec))); }
-                catch (Exception e) { done.Enqueue(() => onError(e.GetBaseException().Message)); }
+                catch (Exception e) { done.Enqueue(() => onError(NetError(endpoint, e))); }
                 finally { Interlocked.Decrement(ref running); }
             });
         }
@@ -146,9 +146,20 @@ namespace MiSidePeaceMode
                     list.Sort(StringComparer.OrdinalIgnoreCase);
                     done.Enqueue(() => onList(list));
                 }
-                catch (Exception e) { done.Enqueue(() => onError(e.GetBaseException().Message)); }
+                catch (Exception e) { done.Enqueue(() => onError(NetError(endpoint, e))); }
             });
         }
+
+        // Nothing listening at a local address: the default server is Ollama on this PC, and a player who only pasted
+        // a Gemini/ChatGPT key gets "connection refused" - say what to change.
+        static string NetError(string endpoint, Exception e)
+        {
+            var b = e.GetBaseException();
+            // (SocketException.SocketErrorCode, read by name: the game's references don't carry its base type)
+            bool refused = b.GetType().GetProperty("SocketErrorCode")?.GetValue(b)?.ToString() == "ConnectionRefused";
+            return refused && !IsCloud(endpoint) ? LocalServerOff : b.Message;
+        }
+        public static string LocalServerOff => Loc.T("이 PC에 AI 서버(Ollama 등)가 꺼져 있어요 · Gemini · ChatGPT 키라면 'AI 서버'를 바꾸세요");
 
         static bool ChatModel(string id)
         {

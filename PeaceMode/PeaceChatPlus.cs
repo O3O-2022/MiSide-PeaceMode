@@ -107,6 +107,19 @@ namespace MiSidePeaceMode
             aiModels = null;
             aiModelIndex = -1;
         }
+        // A key pasted while the server is still a local one (the default, Ollama) means the player wants that key's
+        // cloud: Gemini keys start with "AIza", OpenRouter's with "sk-or-", OpenAI's with "sk-". Returns the server
+        // switched to, or null.
+        string PresetForKey(string key)
+        {
+            key = (key ?? "").Trim();
+            if (key.Length == 0 || ChatClient.IsCloud(PeaceMode.AiEndpoint.Value)) return null;
+            string name = key.StartsWith("AIza") ? "Gemini" : key.StartsWith("sk-or-") ? "OpenRouter" : key.StartsWith("sk-") ? "ChatGPT" : null;
+            int i = name == null ? -1 : Array.FindIndex(AiPresets, p => p.name == name);
+            if (i < 0) return null;
+            PickAiPreset(i);
+            return name;
+        }
         List<string> aiModels;
         int aiModelIndex = -1;
         bool aiFetching, aiTesting;
@@ -173,7 +186,7 @@ namespace MiSidePeaceMode
             }, error =>
             {
                 aiFetching = false;
-                ui.Toast(Loc.T("서버에 연결할 수 없어요"), true);
+                ui.Toast(error == ChatClient.LocalServerOff ? error : Loc.T("서버에 연결할 수 없어요"), true);
                 Plugin.Log.LogWarning("[chat] models: " + error);
                 RefreshAiIfShown();
             });
@@ -188,7 +201,7 @@ namespace MiSidePeaceMode
             var msgs = new List<ChatClient.Msg> { new ChatClient.Msg("user", "Say hi in one word.") };
             ChatClient.Ask(PeaceMode.AiEndpoint.Value, PeaceMode.AiModel.Value, PeaceMode.AiApiKey.Value, msgs, 16, 0.2f, Math.Max(20, PeaceMode.AiTimeout.Value),
                 answer => { aiTesting = false; ui.Toast(Loc.F("연결됐어요 ({0:0.0}초)", Time.realtimeSinceStartup - t0)); RefreshAiIfShown(); },
-                error => { aiTesting = false; ui.Toast(Loc.T("연결 실패") + ": " + (error.Length > 40 ? error.Substring(0, 40) + "…" : error), true); Plugin.Log.LogWarning("[chat] test: " + error); RefreshAiIfShown(); });
+                error => { aiTesting = false; ui.Toast(error == ChatClient.LocalServerOff ? error : Loc.T("연결 실패") + ": " + (error.Length > 70 ? error.Substring(0, 70) + "…" : error), true); Plugin.Log.LogWarning("[chat] test: " + error); RefreshAiIfShown(); });
         }
     }
 }

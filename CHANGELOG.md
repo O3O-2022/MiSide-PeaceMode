@@ -1,5 +1,11 @@
 # 변경 내역 · Changelog
 
+## v1.1.1 (2026-12-05)
+
+**고친 것 · Fixed**
+- AI 대화: Gemini · ChatGPT API 키를 넣고도 AI 서버가 기본값(이 PC의 Ollama)으로 남아 "연결 실패: 대상 컴퓨터에서 연결을 거부했으므로…"가 뜨던 문제. 이제 키를 붙여 넣으면 키 모양을 보고 AI 서버를 Gemini · ChatGPT · OpenRouter로 자동으로 바꾸고, PC의 AI 서버가 꺼져 있으면 무엇을 바꿔야 하는지 알려 줌
+- AI chat: pasting a Gemini or ChatGPT key left the server on the default (Ollama on this PC), so the test failed with "connection refused". The server now switches to Gemini, ChatGPT or OpenRouter from the key, and a stopped local server gets a message that says what to change
+
 ## v1.1.0 (2026-11-21)
 
 **새 기능 · New**
