@@ -198,7 +198,7 @@ namespace MiSidePeaceMode
         }
         public Vector2 CanvasSize => rootRt != null ? rootRt.rect.size : new Vector2(1920, 1080);
 
-        public void Tick(float dt) { panel.Tick(dt); toasts.Tick(); big.Tick(dt); Marker.Tick(dt); card.Tick(); TickPrompt(); PeaceFx.Tick(); }
+        public void Tick(float dt) { panel.Tick(dt); toasts.Tick(); big.Tick(dt); Marker.Tick(dt); card.Tick(); TickPrompt(); PeaceFx.Tick(); TickInput(); }
 
         public void SetHud(string s, bool show)
         {
@@ -384,18 +384,90 @@ namespace MiSidePeaceMode
                 input.textComponent = shown;
                 input.placeholder = inputHint;
                 input.lineType = InputField.LineType.SingleLine;
-                input.characterLimit = 120;
                 input.caretWidth = 3;
                 input.customCaretColor = true;
                 input.caretColor = Color.white;
             }
             if (inputHint != null) inputHint.text = hint;
             input.contentType = secret ? InputField.ContentType.Password : InputField.ContentType.Standard;
+            input.characterLimit = secret ? 0 : 120;   // (an OpenAI key is ~170 characters)
             input.text = "";
             if (!inputPanel.activeSelf) inputOpenedAt = Time.unscaledTime;
             inputPanel.SetActive(true);
             Input.imeCompositionMode = IMECompositionMode.On;
+            EnsureEventSystem();
             FocusInput();
+            inputChecked = false;
+        }
+
+        // The InputField only gets keys through the scene's EventSystem. A player reported a box that took no typing at
+        // all (name, birthday, API key): make sure one is there and on, and if the field still isn't focused, type into
+        // it ourselves from Input.inputString (backspace and Ctrl+V too; no IME composition on that path).
+        GameObject ownEventSystem;
+        bool inputChecked;
+
+        void EnsureEventSystem()
+        {
+            try
+            {
+                if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.isActiveAndEnabled) return;
+                var any = UnityEngine.Object.FindObjectOfType<UnityEngine.EventSystems.EventSystem>();
+                if (any != null)
+                {
+                    any.gameObject.SetActive(true);
+                    any.enabled = true;
+                    UnityEngine.EventSystems.EventSystem.current = any;
+                    Plugin.Log.LogInfo("[ui] input: turned the scene's EventSystem back on (" + any.name + ")");
+                    return;
+                }
+                if (ownEventSystem == null)
+                {
+                    ownEventSystem = new GameObject("PeaceEventSystem");
+                    ownEventSystem.AddComponent<UnityEngine.EventSystems.EventSystem>();
+                    ownEventSystem.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+                    Plugin.Log.LogInfo("[ui] input: no EventSystem in the scene, made one");
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[ui] input: EventSystem " + e.Message); }
+        }
+
+        public string DevInputState()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            return $"open={InputOpen} focused={(input != null && input.isFocused)} text='{InputText}' eventSystem={(es == null ? "none" : es.name)} selected={(es == null || es.currentSelectedGameObject == null ? "none" : es.currentSelectedGameObject.name)} own={(ownEventSystem != null)}";
+        }
+
+        public void DevDeselect() { try { UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null); } catch { } }
+
+        void TickInput()
+        {
+            if (!InputOpen || input == null) return;
+            if (input.isFocused) return;
+            // (the field activates on the frame after Select: give it a moment before typing for it)
+            if (Time.unscaledTime - inputOpenedAt < 0.5f) return;
+            if (!inputChecked)
+            {
+                inputChecked = true;
+                var es = UnityEngine.EventSystems.EventSystem.current;
+                Plugin.Log.LogWarning("[ui] input: field not focused, typing for it (EventSystem " + (es == null ? "none" : es.name + ", selected " + (es.currentSelectedGameObject == null ? "none" : es.currentSelectedGameObject.name)) + ")");
+            }
+            var text = input.text ?? "";
+            bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+            if (ctrl && Input.GetKeyDown(KeyCode.V))
+            {
+                var paste = (GUIUtility.systemCopyBuffer ?? "").Replace("\r", "").Replace("\n", "").Trim();
+                if (paste.Length > 0) input.text = text + paste;
+                return;
+            }
+            var typed = Input.inputString;
+            if (string.IsNullOrEmpty(typed)) return;
+            foreach (var c in typed)
+            {
+                if (c == '\b') { if (text.Length > 0) text = text.Substring(0, text.Length - 1); }
+                else if (char.IsControl(c)) { }
+                else text += c;
+            }
+            input.text = text;
         }
 
         public void SetInputText(string t) { if (input != null) input.text = t ?? ""; }
@@ -414,6 +486,6 @@ namespace MiSidePeaceMode
             Input.imeCompositionMode = IMECompositionMode.Auto;
         }
 
-        public void Destroy() { if (root != null) UnityEngine.Object.Destroy(root); }
+        public void Destroy() { if (root != null) UnityEngine.Object.Destroy(root); if (ownEventSystem != null) UnityEngine.Object.Destroy(ownEventSystem); }
     }
 }

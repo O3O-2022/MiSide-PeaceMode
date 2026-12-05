@@ -1495,7 +1495,9 @@ namespace MiSidePeaceMode
                     if (pmx != null) Plugin.Log.LogInfo($"[dev] pad {arg}: player at {pmx.transform.position} rotX {pmx.rotX:0} rotY {pmx.rotY:0}");
                     break;
                 }
-                case "chatclose": PeaceDirector.Instance?.DevChatClose(); break;   // the chat ends (her memory is written)
+                case "chatclose": PeaceDirector.Instance?.DevChatClose(); break;
+                case "inputstate": Plugin.Log.LogInfo("[dev] input: " + PeaceDirector.Instance?.DevUiObj?.DevInputState()); break;
+                case "inputdeselect": PeaceDirector.Instance?.DevUiObj?.DevDeselect(); break;   // the chat ends (her memory is written)
                 case "diary": PeaceDirector.Instance?.DevDiary(arg); break;   // diary [fill|1|-1]: her diary pages (fill: a made-up week, in memory)
                 case "mood": PeaceDirector.Instance?.DevMood(float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)); break;   // mood <0..100>
                 case "plant": PeaceDirector.Instance?.DevPlant(int.Parse(arg)); break;   // plant <watered days> (-1: dry and drooping)
@@ -1659,6 +1661,11 @@ namespace MiSidePeaceMode
                 case "poseseat": PeaceDirector.Instance?.DevPoseSeat(); break;
                 case "sleepnow": PeaceDirector.Instance?.DevSleep(); break;
                 case "mealnow": PeaceDirector.Instance?.DevMeal(); break;
+                case "props":   // props <name part>: every object with that in its name, where it is and under what
+                    foreach (var t in UnityEngine.Object.FindObjectsOfType<Transform>())
+                        if (t != null && t.name.IndexOf(arg, StringComparison.OrdinalIgnoreCase) >= 0)
+                            Plugin.Log.LogInfo($"[dev] props {arg}: {Util.PathOf(t)} pos={t.position} active={t.gameObject.activeInHierarchy}");
+                    break;
                 case "persona":
                     PeaceDirector.Instance?.DevPersona(arg);
                     break;

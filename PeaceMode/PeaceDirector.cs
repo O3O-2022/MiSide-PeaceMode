@@ -846,6 +846,7 @@ namespace MiSidePeaceMode
             Plugin.Log.LogInfo("[dev] persona -> " + Pn.Id);
         }
         public void DevUi(bool on) => ui?.SetVisible(on);
+        public PeaceUI DevUiObj => ui;
         public void DevEmotion(string e) { try { mita?.FaceEmotion(e); } catch (Exception ex) { Plugin.Log.LogWarning("[dev] emotion " + e + ": " + ex.Message); } }
         public Transform MitaBody => mitaBody;
         // what a camera should look at to see her face (the skin's own head for models with their own rig)

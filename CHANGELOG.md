@@ -1,5 +1,12 @@
 # 변경 내역 · Changelog
 
+## v1.1.2 (2026-12-05)
+
+**고친 것 · Fixed**
+- 식사 후 플레이어 손에 접시가 붙어 남던 문제(원작의 일어서는 동작이 접시를 손에 쥐여 줌) · The plate stayed stuck in your hand after a meal (the story's stand-up animation hands it to you)
+- 입력창(API 키 · 이름 · 생일 · AI 대화)에 글자가 안 쳐지던 문제: 입력창이 포커스를 잃어도 직접 입력을 받음(백스페이스 · Ctrl+V 포함), UI 입력 시스템이 없으면 만듦 · Text boxes that took no typing: typing now goes in even when the box loses focus (backspace and Ctrl+V too), and a missing UI EventSystem is created
+- API 키가 120자에서 잘리던 문제(OpenAI 키는 약 170자) · API keys were cut at 120 characters (OpenAI keys are about 170)
+
 ## v1.1.1 (2026-12-05)
 
 **고친 것 · Fixed**

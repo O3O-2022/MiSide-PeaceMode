@@ -263,6 +263,16 @@ namespace MiSidePeaceMode
         {
             if (mealFork != null) Destroy(mealFork.gameObject);
             if (mealSet != null) Destroy(mealSet);
+            // The story's stand-up animation hands your plate to you (it is reparented under the player's
+            // "RightItem FixPosition", so it outlived the table set: reported as "the plate is stuck on your hand").
+            // Anything of the table set left on the player goes too.
+            if (pm != null)
+                foreach (var t in pm.transform.root.GetComponentsInChildren<Transform>(true))
+                    if (t != null && (t.name == "Plate Player" || t.name == "Fork Player" || t.name == "Plate Mita"))
+                    {
+                        Plugin.Log.LogInfo("[meal] cleared from the player: " + Util.PathOf(t));
+                        Destroy(t.gameObject);
+                    }
             mealSet = null; sitAnim = null; eatKey = null; mealFork = null; mealFood = null;
             if (mitaSeated)
             {
