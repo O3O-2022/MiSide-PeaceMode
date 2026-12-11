@@ -378,8 +378,8 @@ namespace MiSidePeaceMode
 
         static readonly float[] TimeSpeeds = { 0.5f, 1f, 2f, 4f };
         static readonly string[] TimeSpeedNames = { "느리게", "보통", "빠르게", "아주 빠르게" };
-        static readonly string[] Langs = { "auto", "ko", "en", "ja", "zh" };
-        static readonly string[] LangNames = { "게임 언어", "한국어", "English", "日本語", "中文" };
+        static readonly string[] Langs = { "auto", "ko", "en", "ja", "zh", "tr" };
+        static readonly string[] LangNames = { "게임 언어", "한국어", "English", "日本語", "中文", "Türkçe" };
         static readonly float[] Chatty = { 1.8f, 1f, 0.6f };
         static readonly string[] ChattyNames = { "가끔", "보통", "자주" };
 
