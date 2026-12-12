@@ -53,7 +53,7 @@ namespace MiSidePeaceMode
         void TickFollow()
         {
             if (!following || mita == null || mitaBody == null || pm == null) return;
-            if (posed || busy || activity != MitaActivity.Free || cardGame || hideStage != 0) { followWalking = false; return; }
+            if (posed || busy || activity != MitaActivity.Free || cardGame || tvGame || hideStage != 0) { followWalking = false; return; }
             if (Time.time < nextFollow) return;
             nextFollow = Time.time + 0.25f;
             var me = pm.transform.position;
@@ -80,6 +80,9 @@ namespace MiSidePeaceMode
             if (d.magnitude < 2.2f) return;
             HoldAddon(true);
             if (nma != null) { nma.enabled = true; try { nma.isStopped = false; } catch { } }
+            // (pausing the roaming asks for her idle as the next clip, in this same frame: that idle won over the walk
+            // and she slid along the floor standing still - dropped before she sets off)
+            try { mitaAnim?.ResetOrder(); } catch { }
             try { mita.AiWalkToTarget(followTarget.transform); } catch (Exception e) { Plugin.Log.LogWarning("[follow] walk: " + e.Message); return; }
             followWalking = true;
             followIssued = followStill = Time.time;
@@ -289,7 +292,7 @@ namespace MiSidePeaceMode
             new Vector3(9.6f, 0f, -6.9f),    // bedroom, by the bed's foot
             new Vector3(-3.8f, 0f, -3.0f),   // living room, by the bookcase
             new Vector3(-1.8f, 0f, 3.6f),    // hallway, by the door
-            new Vector3(-6.2f, 0f, -4.6f),   // bathroom
+            new Vector3(-6.0f, 0f, 0.4f),    // bathroom, between the sink and the toilet (-4.6 was outside the house)
         };
         int hideStage;   // 0 none, 1 counting (dark), 2 seeking
         float hideUntil;
@@ -309,7 +312,13 @@ namespace MiSidePeaceMode
                     // hidden, facing away from where you are
                     var spot = HideSpots[devHideSpot >= 0 && devHideSpot < HideSpots.Length ? devHideSpot : Random.Range(0, HideSpots.Length)];
                     devHideSpot = -1;
-                    if (NavMesh.SamplePosition(spot, out var hit, 1.5f, -1)) spot = hit.position;
+                    // (only somewhere you can walk to: a spot off the floor left her out of reach for the whole game)
+                    for (int i = 0; i < 8 && !NavMesh.SamplePosition(spot, out _, 0.8f, -1); i++)
+                    {
+                        Plugin.Log.LogWarning($"[hide] {spot} is off the floor, another spot");
+                        spot = HideSpots[Random.Range(0, HideSpots.Length)];
+                    }
+                    if (NavMesh.SamplePosition(spot, out var hit, 0.8f, -1)) spot = hit.position;
                     var away = spot - (pm != null ? pm.transform.position : spot + Vector3.back); away.y = 0;
                     PoseMitaUpright(spot, away.sqrMagnitude > 0.01f ? away : Vector3.forward);
                     try { mitaLook?.Activation(false); } catch { }

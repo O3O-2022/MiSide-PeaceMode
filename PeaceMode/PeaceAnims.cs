@@ -674,7 +674,9 @@ namespace MiSidePeaceMode
             FoldCollar(false);
             // letting go as the next clip (the slot keeps the hold for now: swapped first, the swap cut StopHug off in
             // the frame it began); her own idle goes back in the slot under StopHug's last frame, which ends in that pose
-            try { mitaAnim.AnimationClipSimpleNext(stop); } catch { }
+            // (watched like StartHug: asked for once, StopHug sometimes never came in and she stayed in the hold, arms
+            // round the air where you had stood, until her next gesture)
+            PlayClipSure(stop, () => hugging);
             try { hugRelease.AnimationPlay(); } catch (Exception e) { Plugin.Log.LogWarning("[anim] hug release: " + e.Message); }
             After(stop.length - 0.05f, () => { if (hugging) SetIdle(skin != null && !skin.OwnAnimator ? skin.IdleClip : null); });
             After(stop.length + 0.1f, () => FinishHug(done));
@@ -688,6 +690,13 @@ namespace MiSidePeaceMode
                 // animation lets go of it (stopped first, the view jumped back to where you had stood - 70 cm in a frame)
                 try { if (pm != null && pm.animationRun) KeepViewWhereItIs(() => pm.AnimationStopFull()); } catch { }
                 if (posed && mitaBody != null && pm != null) ReleasePose(mitaBody.position, pm.transform.position);
+                // (still in the hold - StopHug cut off: back to her idle now)
+                if (ClipOn("Mita HugIdle") || ClipOn("Mita StartHug"))
+                {
+                    Plugin.Log.LogInfo("[anim] hug over but she still holds on: back to her idle");
+                    try { mitaAnim?.ResetOrder(); } catch { }
+                    ReIdle();
+                }
                 // (no FaceHer: the release animation ends looking at her, and turning you again was a jump of its own)
                 try { mitaLook?.Activation(true); mitaLook?.LookOnPlayer(); } catch { }
                 done?.Invoke();
@@ -793,6 +802,16 @@ namespace MiSidePeaceMode
                 else if (mita.nma != null && mita.nma.enabled) try { mita.nma.Warp(mitaBody.position); } catch { }
                 planting = false;
             }
+        }
+
+        // is this clip what her animator plays now
+        bool ClipOn(string name)
+        {
+            var an = mitaBody != null ? mitaBody.GetComponent<Animator>() : null;
+            if (an == null) return false;
+            try { foreach (var ci in an.GetCurrentAnimatorClipInfo(0)) if (ci.clip != null && ci.clip.name == name && ci.weight > 0.3f) return true; }
+            catch { }
+            return false;
         }
 
         void ReIdle()

@@ -574,7 +574,7 @@ namespace MiSidePeaceMode
         {
             if (Time.time < markerAt) return;
             markerAt = Time.time + 0.15f;
-            bool want = PeaceMode.MitaMarker.Value && freeMode && !MenuOpen && fadeTarget <= 0f && fadeVal <= 0.001f && !cardGame && !GameRunning
+            bool want = PeaceMode.MitaMarker.Value && freeMode && !MenuOpen && fadeTarget <= 0f && fadeVal <= 0.001f && !cardGame && !tvGame && !GameRunning
                         && hideStage == 0 && photoStage == 0 && !following && pm != null && pm.mainCamera != null && mitaBody != null && !pm.animationRun;
             if (!want) { unseenSince = -1f; ui.Marker.Hide(); return; }
             if (markerCam == null || !markerCam.isActiveAndEnabled) markerCam = pm.mainCamera.GetComponent<Camera>() ?? Camera.main;

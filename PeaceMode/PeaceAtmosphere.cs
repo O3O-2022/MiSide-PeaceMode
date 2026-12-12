@@ -56,7 +56,9 @@ namespace MiSidePeaceMode
                 else if (System.Array.IndexOf(LampNames, n) >= 0)
                 {
                     var m = r.material;
-                    if (m != null && m.HasProperty("_EmissionColor"))
+                    // (the desk lamp by the sofa is one mesh, arm and all: lit up it turned into a white silhouette at
+                    // night; it keeps the light next to it)
+                    if (m != null && m.HasProperty("_EmissionColor") && n != "BedroomTableLamp")
                     {
                         m.EnableKeyword("_EMISSION");
                         lampShades.Add(new MatColor { mat = m, prop = "_EmissionColor", day = m.GetColor("_EmissionColor") });

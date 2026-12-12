@@ -1,5 +1,22 @@
 # 변경 내역 · Changelog
 
+## v1.1.3 (2026-12-12)
+
+**고친 것 · Fixed** (GitHub 이슈 #2 · #3 · #5 제보)
+- 카드 게임이 두세 판 만에 끝나던 문제: 원작 카드 게임은 4판째에 스토리 연출로 끊기게 되어 있었음. 이제 손의 카드가 한 장 남을 때까지 7판을 다 침 · The card game ended after a few rounds (the story version is cut off on purpose); now all 7 rounds are played
+- 카드 게임이 끝난 뒤 카드가 공중에 떠 남던 문제 · Cards left floating in the air after the card game
+- 숨바꼭질에서 미타가 집 밖(화장실 벽 너머)에 숨던 문제 · Hide-and-seek: Mita hid outside the house, behind the bathroom wall
+- 메인 메뉴로 나간 뒤 플레이어 몸이 메뉴에 남던 문제 · The player's body stayed in the main menu after leaving
+- TV 게임 안내가 사라지고 화면이 까매지던 문제, 포옹 등에서 TV가 저절로 꺼지는 소리가 나던 문제 · The TV game's key hints vanished and the screen went black; the TV clicked off by itself (after a hug)
+- 캐피 · 착한 미타 등으로 갈아입었을 때 팔 · 어깨가 꼬이던 문제 · Twisted arms and shoulders in some outfits (Cappie, Kind Mita)
+- 밀라 손에 책이, 짧은머리 미타 손에 게임패드가 붙어 있던 문제 · Mila holding a book, Short-haired Mita holding a gamepad all the time
+- 망치 게임 때 의자 뒤에 앉던 문제, 식사 때 몸이 식탁을 뚫던 문제 · Sitting behind the chair in the hammer game; clipping into the table at meals
+- 포옹이 끝난 뒤 허공을 안고 있던 문제 · Mita kept hugging the air after a hug
+- 따라올 때 미끄러지듯 움직이던 문제 · Mita sliding instead of walking when following you
+- 무릎베개 시점이 가슴 아래에서 올려다보던 것 → 얼굴이 보이게 · Lap pillow view now shows her face
+- 현관문이 사라지던 문제, 밤에 소파 옆 스탠드가 하얗게 빛나던 문제 · The front door disappeared; the lamp by the sofa glowed white at night
+- 포토 모드를 열기만 해도 "포즈 좋았죠?"가 나오던 문제 → 실제로 사진을 찍었을 때만 · The photo-mode line now plays only after you actually take a photo
+
 ## v1.1.2 (2026-12-05)
 
 **고친 것 · Fixed**

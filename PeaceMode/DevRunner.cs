@@ -423,6 +423,8 @@ namespace MiSidePeaceMode
 
         void Update()
         {
+            OsInput.Tick();
+            GameKeys.Tick();
             // run_dev.ps1 asks for a clean stop (BepInEx/config/peacemode_stop.txt) before it kills the game at its
             // timeout: the saves are put back first (a killed game never restored them)
             if (Active && Time.realtimeSinceStartup > nextStopCheck)
@@ -909,6 +911,42 @@ namespace MiSidePeaceMode
                 case "screenshot":
                     ScreenCapture.CaptureScreenshot(Path.Combine(ConfigDir, arg));
                     break;
+                case "oskey":   // oskey <key|LMB|RMB|WHEELUP|WHEELDOWN> [hold s]: real Windows input, for the game's own code
+                {
+                    var sp = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (sp[0] == "scan") { OsInput.ScanMode = sp.Length < 2 || sp[1] != "off"; break; }
+                    OsInput.Press(sp[0], sp.Length > 1 ? float.Parse(sp[1], System.Globalization.CultureInfo.InvariantCulture) : 0.1f);
+                    break;
+                }
+                case "gkey":   // gkey <key|lmb|rmb> [hold s]: the game's own code sees this key pressed (hooked key reads)
+                {
+                    var sp = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (sp[0] == "log") { GameKeys.LogReads = true; GameKeys.Install(); break; }
+                    GameKeys.Press(sp[0], sp.Length > 1 ? float.Parse(sp[1], System.Globalization.CultureInfo.InvariantCulture) : 0.15f);
+                    break;
+                }
+                case "hintpress":   // hintpress <description part>: fire that on-screen key hint's key event (what its key would do)
+                {
+                    bool done = false;
+                    foreach (var h in UnityEngine.Object.FindObjectsOfType<Interface_KeyHint_Key>())
+                        if (h != null && h.gameObject.activeInHierarchy && h.textDescription != null && h.textDescription.text.Contains(arg))
+                        {
+                            Plugin.Log.LogInfo($"[dev] hintpress [{h.nameKey}] {h.textDescription.text}");
+                            try { h.eventKeyDown?.Invoke(); } catch (Exception e) { Plugin.Log.LogWarning("[dev] hintpress: " + e.Message); }
+                            done = true; break;
+                        }
+                    if (!done) Plugin.Log.LogInfo("[dev] hintpress: no hint " + arg);
+                    break;
+                }
+                case "hints":   // the key hints on screen now (what each key does in the game's current scene)
+                {
+                    var sb = new StringBuilder();
+                    foreach (var h in UnityEngine.Object.FindObjectsOfType<Interface_KeyHint_Key>())
+                        if (h != null && h.gameObject.activeInHierarchy)
+                            sb.Append($" [{(h.textKey != null ? h.textKey.text : "?")}/{h.nameKey}] {(h.textDescription != null ? h.textDescription.text : "?")} (hide={h.hide} keyDown={h.keyDown} downHide={h.downHide} listeners={h.eventKeyDown?.GetPersistentEventCount()});");
+                    Plugin.Log.LogInfo("[dev] hints:" + sb);
+                    break;
+                }
                 case "key":
                     DevInput.Press(arg);
                     break;
@@ -982,6 +1020,24 @@ namespace MiSidePeaceMode
                         if (force) mr.enabled = true;
                     }
                     Plugin.Log.LogInfo($"[dev] roomson {arg}: renderers {total}, disabled {off}, inactive {inactive}; inactive roots: {string.Join(", ", owners.Select(kv => kv.Key + "x" + kv.Value).Take(15))}");
+                    break;
+                }
+                case "mitacam":   // mitacam [dist] [side°]: the extra camera framing her whole body (from her front, turned by side°)
+                {
+                    var d = PeaceDirector.Instance;
+                    if (d == null || d.MitaBody == null) break;
+                    var sp = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    float dist = sp.Length > 0 ? float.Parse(sp[0], System.Globalization.CultureInfo.InvariantCulture) : 2.2f;
+                    float side = sp.Length > 1 ? float.Parse(sp[1], System.Globalization.CultureInfo.InvariantCulture) : 0f;
+                    var face = d.FaceForward; face.y = 0; if (face.sqrMagnitude < 0.01f) face = Vector3.forward; face.Normalize();
+                    face = Quaternion.Euler(0, side, 0) * face;
+                    var root = d.MitaBody.position;
+                    var at = root + face * dist + Vector3.up * 1.3f;
+                    var look = root + Vector3.up * 0.95f;
+                    string F(float v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    Plugin.Log.LogInfo($"[dev] mitacam: her root {root}, camera {at}");
+                    Run($"devcam {F(at.x)} {F(at.y)} {F(at.z)} 0 0 50");
+                    Run($"devcam look {F(look.x)} {F(look.y)} {F(look.z)}");
                     break;
                 }
                 case "facecam":
@@ -1648,6 +1704,73 @@ namespace MiSidePeaceMode
                     g?.StopGame();
                     break;
                 }
+                case "lapeye":   // lapeye x y z: the lap view's eye from her hips (side, up, towards the TV)
+                {
+                    var f = arg.Split(' ').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                    PeaceDirector.LapEye = new Vector3(f[0], f[1], f[2]);
+                    break;
+                }
+                case "cardcall":   // cardcall <method> [bool]: call the card game's own step (PlayerTakeCard, PlayerThrowCard, ShowCard true...)
+                {
+                    var g = UnityEngine.Object.FindObjectOfType<Location4TableCardGame>();
+                    if (g == null) { Plugin.Log.LogInfo("[dev] cardcall: no game"); break; }
+                    var sp = arg.Split(' ');
+                    try
+                    {
+                        switch (sp[0])
+                        {
+                            case "PlayerTakeCard": g.PlayerTakeCard(); break;
+                            case "PlayerThrowCard": g.PlayerThrowCard(); break;
+                            case "PlayerChangeCard": g.PlayerChangeCard(); break;
+                            case "ShowCard": g.ShowCard(sp.Length < 2 || sp[1] != "false"); break;
+                            case "RightCard": g.RightCard(); break;
+                            case "StartGame": g.StartGame(); break;
+                            case "Throw": g.animationThrowPlayer?.AnimationPlay(); break;
+                            case "ShowFlag": g.showCards = true; break;
+                            default: Plugin.Log.LogWarning("[dev] cardcall: unknown " + sp[0]); break;
+                        }
+                        Plugin.Log.LogInfo("[dev] cardcall " + arg);
+                    }
+                    catch (Exception e) { Plugin.Log.LogWarning("[dev] cardcall: " + e.Message); }
+                    break;
+                }
+                case "cardstate":
+                {
+                    var g = UnityEngine.Object.FindObjectOfType<Location4TableCardGame>();
+                    if (g == null) { Plugin.Log.LogInfo("[dev] cardstate: no game"); break; }
+                    int held = 0;
+                    foreach (var c in UnityEngine.Object.FindObjectsOfType<Location4TableCardGame_Card>()) if (c != null && c.gameObject.activeInHierarchy) held++;
+                    Plugin.Log.LogInfo($"[dev] cardstate: play={g.play} gameStop={g.gameStop} stepGame={g.stepGame:0.00} countSteps={g.countSteps} timeStepGame={g.timeStepGame:0.00} StopGameTime={g.StopGameTime:0.00} score {g.scorePlayer}:{g.scoreMita} playerHold={g.playerHoldCards} mitaHold={g.mitaHoldCards} showCards={g.showCards} canShow={g.canShowCards} idx={g.indexCard} throw={g.indexCardThrow} mitaThrow={g.indexCardMitaThrow} mitaShow={g.cardMitaShow} _cnt={g._cnt} cards shown {held} zoom={(g.boxZoom != null ? g.boxZoom.bounds.center.ToString() + (g.boxZoom.enabled ? " on" : " off") : "-")} cam={(Camera.main != null ? Camera.main.transform.position + " fwd " + Camera.main.transform.forward : "-")}");
+                    break;
+                }
+                case "lookzoom": { var g = UnityEngine.Object.FindObjectOfType<Location4TableCardGame>(); if (g?.boxZoom != null) { var c = g.boxZoom.bounds.center; Run($"lookat {c.x.ToString(System.Globalization.CultureInfo.InvariantCulture)} {c.y.ToString(System.Globalization.CultureInfo.InvariantCulture)} {c.z.ToString(System.Globalization.CultureInfo.InvariantCulture)}"); } break; }
+                case "xref":   // xref <Type> <Method>: what the game's compiled method touches, in order (calls and strings)
+                {
+                    var sp = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var t = typeof(Location4TableCardGame).Assembly.GetType(sp[0]);
+                    var m = t?.GetMethod(sp[1], System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static);
+                    if (m == null) { Plugin.Log.LogWarning("[dev] xref: no method " + arg); break; }
+                    var sb = new System.Text.StringBuilder();
+                    foreach (var x in Il2CppInterop.Common.XrefScans.XrefScanner.XrefScan(m))
+                    {
+                        try
+                        {
+                            if (x.Type == Il2CppInterop.Common.XrefScans.XrefType.Global) continue;
+                            { var r = Il2CppInterop.Runtime.XrefScans.XrefInstanceExtensions.TryResolve(x); sb.Append(" " + (r == null ? "?" : r.DeclaringType?.Name + "." + r.Name)); }
+                        }
+                        catch { sb.Append(" !"); }
+                    }
+                    Plugin.Log.LogInfo($"[dev] xref {arg}:{sb}");
+                    break;
+                }
+                case "cardsteps": { var g = UnityEngine.Object.FindObjectOfType<Location4TableCardGame>(); if (g != null) g.countSteps = int.Parse(arg); Plugin.Log.LogInfo("[dev] cardsteps " + arg); break; }
+                case "cardcan": { var g = UnityEngine.Object.FindObjectOfType<Location4TableCardGame>(); if (g != null) g.canShowCards = true; Plugin.Log.LogInfo("[dev] cardcan"); break; }
+                case "tvstate":
+                {
+                    var t = UnityEngine.Object.FindObjectOfType<MinigamesTelevisionController>();
+                    Plugin.Log.LogInfo($"[dev] tvstate: controller {(t == null ? "none" : $"activation={t.activation} menuActive={t.menuActive} black={(t.blackScreen != null ? t.blackScreen.color.a.ToString("0.00") : "-")} keys={(t.interfaceKeys != null && t.interfaceKeys.gameObject.activeInHierarchy)}")}, tvGame={PeaceDirector.Instance?.DevTvGame}");
+                    break;
+                }
                 case "pmstate":
                 {
                     var pm = UnityEngine.Object.FindObjectOfType<PlayerMove>();
@@ -1774,6 +1897,181 @@ namespace MiSidePeaceMode
                     waitUntil = Time.realtimeSinceStartup + 0.3f;
                     break;
             }
+        }
+    }
+
+    // Real Windows input, for the game's own code (which reads the keyboard natively: DevInput can't reach it).
+    // The game window must be in front - run_dev.ps1 starts it in front.
+    public static class OsInput
+    {
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint mapType);
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public UIntPtr extra; }
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit, Size = 40)]
+        struct INPUT { [System.Runtime.InteropServices.FieldOffset(0)] public uint type; [System.Runtime.InteropServices.FieldOffset(8)] public KEYBDINPUT ki; }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] inputs, int size);
+        public static bool ScanMode;   // dev: `oskey scan on` sends scan codes through SendInput
+        static readonly List<(float at, string key)> releases = new List<(float, string)>();
+
+        static byte Vk(string k)
+        {
+            k = k.ToUpperInvariant();
+            if (k.Length == 1 && ((k[0] >= 'A' && k[0] <= 'Z') || (k[0] >= '0' && k[0] <= '9'))) return (byte)k[0];
+            return k switch { "SPACE" => 0x20, "ENTER" => 0x0D, "ESC" or "ESCAPE" => 0x1B, "TAB" => 0x09, "LEFT" => 0x25, "UP" => 0x26, "RIGHT" => 0x27, "DOWN" => 0x28, "SHIFT" => 0x10, "F12" => 0x7B, _ => 0 };
+        }
+
+        static void Send(string key, bool down)
+        {
+            switch (key.ToUpperInvariant())
+            {
+                case "LMB": mouse_event(down ? 0x0002u : 0x0004u, 0, 0, 0, UIntPtr.Zero); return;
+                case "RMB": mouse_event(down ? 0x0008u : 0x0010u, 0, 0, 0, UIntPtr.Zero); return;
+                case "WHEELUP": if (down) mouse_event(0x0800, 0, 0, 120, UIntPtr.Zero); return;
+                case "WHEELDOWN": if (down) mouse_event(0x0800, 0, 0, unchecked((uint)-120), UIntPtr.Zero); return;
+            }
+            var vk = Vk(key);
+            if (vk == 0) { Plugin.Log.LogWarning("[dev] oskey: unknown key " + key); return; }
+            var sc = (ushort)MapVirtualKey(vk, 0);
+            if (ScanMode)
+            {
+                var inp = new INPUT[1];
+                inp[0].type = 1;
+                inp[0].ki = new KEYBDINPUT { wVk = 0, wScan = sc, dwFlags = 0x0008u | (down ? 0u : 0x0002u) };
+                uint sent = SendInput(1, inp, System.Runtime.InteropServices.Marshal.SizeOf<INPUT>());
+                if (sent != 1) Plugin.Log.LogWarning("[dev] SendInput failed: " + System.Runtime.InteropServices.Marshal.GetLastWin32Error());
+                return;
+            }
+            keybd_event(vk, (byte)sc, down ? 0u : 2u, UIntPtr.Zero);
+        }
+
+        // press and hold for `hold` seconds (real time)
+        public static void Press(string key, float hold)
+        {
+            Send(key, true);
+            releases.Add((Time.realtimeSinceStartup + Mathf.Max(0.05f, hold), key));
+            Plugin.Log.LogInfo($"[dev] oskey {key} (focused {Application.isFocused})");
+        }
+
+        public static void Tick()
+        {
+            for (int i = releases.Count - 1; i >= 0; i--)
+                if (Time.realtimeSinceStartup >= releases[i].at) { Send(releases[i].key, false); releases.RemoveAt(i); }
+        }
+    }
+
+    // The game's own key reads (UnityEngine.Input's native calls) hooked: a dev script's `gkey` reaches the game's code
+    // the way a real key does (Windows input sent from here never arrived - the launch environment drops it).
+    public static class GameKeys
+    {
+        [System.Runtime.InteropServices.UnmanagedFunctionPointer(System.Runtime.InteropServices.CallingConvention.Cdecl)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.U1)]
+        delegate bool KeyIntFn(int key);
+        [System.Runtime.InteropServices.UnmanagedFunctionPointer(System.Runtime.InteropServices.CallingConvention.Cdecl)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.U1)]
+        delegate bool KeyStrFn(IntPtr name);
+
+        [System.Runtime.InteropServices.UnmanagedFunctionPointer(System.Runtime.InteropServices.CallingConvention.Cdecl)]
+        delegate float AxisFn(IntPtr name);
+        static AxisFn oAxis, oAxisRaw;
+        static KeyStrFn oBtn, oBtnDown, oBtnUp;
+        static readonly HashSet<string> seenNames = new HashSet<string>();
+        static string Name(IntPtr p)
+        {
+            string n; try { n = IL2CPP.Il2CppStringToManaged(p) ?? ""; } catch { n = ""; }
+            if (LogReads && seenNames.Add(n)) Plugin.Log.LogInfo("[dev] gkey: the game reads input \"" + n + "\"");
+            return n;
+        }
+        static float Axis(string n)
+        {
+            if (n == "Vertical") return Held('w') ? 1f : Held('s') ? -1f : 0f;
+            if (n == "Horizontal") return Held('d') ? 1f : Held('a') ? -1f : 0f;
+            return 0f;
+        }
+        static int ButtonCode(string n) => n switch { "Jump" => 32, "Fire1" => 323, "Fire2" => 324, "Submit" => Held(13) || Down(13) ? 13 : 32, "Cancel" => 27,
+            "Up" => 'w', "Down" => 's', "Interactive" => 32, "Left" => 'a', "Right" => 'd', "Tab" => 9, _ => n.Length == 1 ? Code(n) : -1 };
+        static KeyIntFn oKey, oDown, oUp, oMouse, oMouseDown, oMouseUp;
+        static KeyStrFn oKeyS, oDownS, oUpS;
+        static readonly List<object> keep = new List<object>();
+        static bool installed;
+        // keycode -> (held until realtime, frame of the press, frame of the release)
+        static readonly Dictionary<int, (float until, int down, int up)> keys = new Dictionary<int, (float, int, int)>();
+
+        static int Code(string k)
+        {
+            k = k.ToLowerInvariant();
+            if (k.Length == 1 && k[0] >= 'a' && k[0] <= 'z') return k[0];
+            if (k.Length == 1 && k[0] >= '0' && k[0] <= '9') return k[0];
+            return k switch { "space" => 32, "enter" or "return" => 13, "esc" or "escape" => 27, "tab" => 9, "lmb" or "mouse 0" or "mouse0" => 323, "rmb" or "mouse 1" or "mouse1" => 324,
+                              "up" => 273, "down" => 274, "right" => 275, "left" => 276, _ => -1 };
+        }
+
+        static readonly HashSet<int> seenCodes = new HashSet<int>();
+        static int Seen(int c) { if (LogReads && seenCodes.Add(c)) Plugin.Log.LogInfo("[dev] gkey: the game reads key " + c); return c; }
+        public static bool LogReads;
+        static bool Held(int c) => keys.TryGetValue(c, out var v) && Time.realtimeSinceStartup < v.until;
+        static bool Down(int c) { bool d = keys.TryGetValue(c, out var v) && Time.frameCount == v.down; if (d && LogReads) Plugin.Log.LogInfo($"[dev] gkey: the game got key {c} down at frame {Time.frameCount}"); return d; }
+        static bool Up(int c) => keys.TryGetValue(c, out var v) && Time.frameCount == v.up;
+        static int StrCode(IntPtr p, string fn) { try { var n = IL2CPP.Il2CppStringToManaged(p) ?? ""; if (LogReads && seenNames.Add(fn + ":" + n)) Plugin.Log.LogInfo($"[dev] gkey: the game calls {fn}(\"{n}\")"); return Code(n); } catch { return -1; } }
+
+        static void Hook<T>(string icall, T to, out T orig) where T : Delegate
+        {
+            orig = null;
+            var at = IL2CPP.il2cpp_resolve_icall(icall);
+            if (at == IntPtr.Zero) { Plugin.Log.LogWarning("[dev] gkey: no icall " + icall); return; }
+            keep.Add(to);
+            keep.Add(BepInEx.Unity.IL2CPP.Hook.INativeDetour.CreateAndApply(at, to, out orig));
+        }
+
+        public static void Install()
+        {
+            if (installed) return;
+            installed = true;
+            try
+            {
+                Hook<KeyIntFn>("UnityEngine.Input::GetKeyInt", k => Held(Seen(k)) || oKey(k), out oKey);
+                Hook<KeyIntFn>("UnityEngine.Input::GetKeyDownInt", k => Down(Seen(k)) || oDown(k), out oDown);
+                Hook<KeyIntFn>("UnityEngine.Input::GetKeyUpInt", k => Up(k) || oUp(k), out oUp);
+                Hook<KeyStrFn>("UnityEngine.Input::GetKeyString", p => Held(StrCode(p, "GetKey")) || oKeyS(p), out oKeyS);
+                Hook<KeyStrFn>("UnityEngine.Input::GetKeyDownString", p => Down(StrCode(p, "GetKeyDown")) || oDownS(p), out oDownS);
+                Hook<KeyStrFn>("UnityEngine.Input::GetKeyUpString", p => Up(StrCode(p, "GetKeyUp")) || oUpS(p), out oUpS);
+                Hook<KeyIntFn>("UnityEngine.Input::GetMouseButton", b => Held(323 + b) || oMouse(b), out oMouse);
+                Hook<KeyIntFn>("UnityEngine.Input::GetMouseButtonDown", b => Down(323 + b) || oMouseDown(b), out oMouseDown);
+                Hook<KeyIntFn>("UnityEngine.Input::GetMouseButtonUp", b => Up(323 + b) || oMouseUp(b), out oMouseUp);
+                Hook<AxisFn>("UnityEngine.Input::GetAxis", p => { var a = Axis(Name(p)); return a != 0f ? a : oAxis(p); }, out oAxis);
+                Hook<AxisFn>("UnityEngine.Input::GetAxisRaw", p => { var a = Axis(Name(p)); return a != 0f ? a : oAxisRaw(p); }, out oAxisRaw);
+                Hook<KeyStrFn>("UnityEngine.Input::GetButton", p => Held(ButtonCode(Name(p))) || oBtn(p), out oBtn);
+                Hook<KeyStrFn>("UnityEngine.Input::GetButtonDown", p => Down(ButtonCode(Name(p))) || oBtnDown(p), out oBtnDown);
+                Hook<KeyStrFn>("UnityEngine.Input::GetButtonUp", p => Up(ButtonCode(Name(p))) || oBtnUp(p), out oBtnUp);
+                Plugin.Log.LogInfo("[dev] gkey: the game's key reads are hooked");
+            }
+            catch (Exception e) { Plugin.Log.LogError("[dev] gkey hook failed: " + e); }
+        }
+
+        // pressed from the next frame, held for `hold` seconds, released after
+        public static void Press(string key, float hold)
+        {
+            Install();
+            int c = Code(key);
+            if (c < 0) { Plugin.Log.LogWarning("[dev] gkey: unknown key " + key); return; }
+            int f = Time.frameCount + 1;
+            float until = Time.realtimeSinceStartup + Mathf.Max(0.05f, hold);
+            keys[c] = (until, f, -1);
+            releases.Add((until, c));
+            Plugin.Log.LogInfo($"[dev] gkey {key}");
+        }
+
+        static readonly List<(float at, int code)> releases = new List<(float, int)>();
+        public static void Tick()
+        {
+            for (int i = releases.Count - 1; i >= 0; i--)
+                if (Time.realtimeSinceStartup >= releases[i].at)
+                {
+                    var c = releases[i].code;
+                    if (keys.TryGetValue(c, out var v)) keys[c] = (v.until, v.down, Time.frameCount + 1);
+                    releases.RemoveAt(i);
+                }
         }
     }
 

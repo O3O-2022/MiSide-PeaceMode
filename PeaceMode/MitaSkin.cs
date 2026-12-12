@@ -56,10 +56,11 @@ namespace MiSidePeaceMode
 
         // bone -> (rotation, position) at bind time, expressed in root's local space.
         // Some gallery models bind one accessory mesh in a different pose (Kind/Cappie "Attribute": arms off by 70-160°),
-        // so for every bone we take the value most of its meshes agree on.
+        // so for every bone we take the value most of its meshes agree on - weighed by each mesh's size: a bone two meshes
+        // disagree on went to whichever came first, for Cappie and Kind that invisible accessory (twisted shoulders, reported)
         static Dictionary<IntPtr, (Quaternion rot, Vector3 pos)> BindPoses(Transform root, IEnumerable<SkinnedMeshRenderer> smrs)
         {
-            var all = new Dictionary<IntPtr, List<(Quaternion, Vector3)>>();
+            var all = new Dictionary<IntPtr, List<(Quaternion, Vector3, int)>>();
             foreach (var smr in smrs)
             {
                 if (smr == null || smr.sharedMesh == null) continue;
@@ -67,28 +68,29 @@ namespace MiSidePeaceMode
                 var bs = smr.bones;
                 var rel = root.worldToLocalMatrix * smr.transform.localToWorldMatrix;
                 int n = Math.Min(bp.Length, bs.Length);
+                int w = Math.Max(1, smr.sharedMesh.vertexCount);
                 for (int i = 0; i < n; i++)
                 {
                     var b = bs[i];
                     if (b == null) continue;
                     var m = rel * bp[i].inverse;
-                    if (!all.TryGetValue(b.Pointer, out var list)) all[b.Pointer] = list = new List<(Quaternion, Vector3)>();
-                    list.Add((m.rotation, (Vector3)m.GetColumn(3)));
+                    if (!all.TryGetValue(b.Pointer, out var list)) all[b.Pointer] = list = new List<(Quaternion, Vector3, int)>();
+                    list.Add((m.rotation, (Vector3)m.GetColumn(3), w));
                 }
             }
             var d = new Dictionary<IntPtr, (Quaternion, Vector3)>();
             foreach (var kv in all)
             {
                 var list = kv.Value;
-                int best = 0, bestVotes = -1;
+                int best = 0; long bestVotes = -1;
                 for (int i = 0; i < list.Count; i++)
                 {
-                    int votes = 0;
+                    long votes = 0;
                     for (int j = 0; j < list.Count; j++)
-                        if (Quaternion.Angle(list[i].Item1, list[j].Item1) < 2f && (list[i].Item2 - list[j].Item2).sqrMagnitude < 0.0004f) votes++;
+                        if (Quaternion.Angle(list[i].Item1, list[j].Item1) < 2f && (list[i].Item2 - list[j].Item2).sqrMagnitude < 0.0004f) votes += list[j].Item3;
                     if (votes > bestVotes) { bestVotes = votes; best = i; }
                 }
-                d[kv.Key] = list[best];
+                d[kv.Key] = (list[best].Item1, list[best].Item2);
             }
             return d;
         }
@@ -230,7 +232,13 @@ namespace MiSidePeaceMode
                     if (srcShapes.TryGetValue(ShapeKey(smr.sharedMesh.GetBlendShapeName(i)), out var s))
                         skin.shapes.Add((smr, i, s.Item1, s.Item2));
             }
-            foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true)) skin.Renderers.Add(mr);
+            foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                // (the gallery models hold their gallery pose's prop - Mila her book, Short-haired Mita a gamepad - on a hand
+                // bone: shown, it went everywhere with her, held in whatever way each clip moved that hand)
+                if (mr.name == "BookMila" || mr.name == "GamepadPink") { mr.enabled = false; continue; }
+                skin.Renderers.Add(mr);
+            }
 
             // animators on the original keep running even though nothing of hers is visible now
             foreach (var an in mitaBody.GetComponentsInChildren<Animator>(true)) an.cullingMode = AnimatorCullingMode.AlwaysAnimate;

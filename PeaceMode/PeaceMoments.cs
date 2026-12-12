@@ -132,6 +132,9 @@ namespace MiSidePeaceMode
             lapUntil = Time.time + 4f;
         }
 
+        // the lap view's eye from her hips: x to her side, y up, z towards the TV (dev: `lapeye x y z`)
+        public static Vector3 LapEye = new Vector3(0.3f, 0.12f, 0.2f);
+
         bool StageLap()
         {
             ShowRoom("Main");
@@ -142,7 +145,9 @@ namespace MiSidePeaceMode
             // you: out of sight in front of the sofa, held still; your eyes: on her lap
             MovePlayer(center - right * 0.3f + toTv * 1.1f, center);
             if (pm != null) { pm.dontMove = true; pm.stopMouseMove = true; }
-            StageViewAt(() => seatHips + Vector3.up * 0.2f + ToTv * 0.3f - Vector3.Cross(ToTv, Vector3.up) * 0.06f, () => HeadPoint + Vector3.down * 0.04f);
+            // (straight under her chest the view was all sweater and chin - reported as an odd view: the eye is a little to
+            // her side now, as with your head on her thigh, so her face shows past her chest)
+            StageViewAt(() => seatHips + Vector3.up * LapEye.y + ToTv * LapEye.z - Vector3.Cross(ToTv, Vector3.up) * LapEye.x, () => HeadPoint + Vector3.down * 0.04f);
             // she looks down at you (after her seat has settled: SeatHer turns her look back on at 2 s)
             After(2.3f, () => { try { if (holdCam != null) { mitaLook?.Activation(true); mitaLook?.LookOnObject(holdCam.transform); } } catch { } });
             Plugin.Log.LogInfo("[moment] lap: on the sofa, the view from her lap");

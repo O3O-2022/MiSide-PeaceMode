@@ -52,7 +52,7 @@ namespace MiSidePeaceMode
         // in her idle slot (see Tick); true = she suggested something
         bool TryPropose(bool now = false)
         {
-            if (Cold || request != null || activity != MitaActivity.Free || following || cooking || GameRunning) return false;
+            if (Cold || request != null || activity != MitaActivity.Free || following || cooking || GameRunning || tvGame) return false;
             if (nextProposal < 0f) nextProposal = Time.time + Random.Range(150f, 300f);
             if (!now && Time.time < nextProposal) return false;
             nextProposal = Time.time + (Warm ? Random.Range(240f, 420f) : Random.Range(360f, 600f));

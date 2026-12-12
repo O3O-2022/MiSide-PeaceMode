@@ -17,7 +17,7 @@ namespace MiSidePeaceMode
 
         // (everything that stages her itself - scenes, games, walks, cooking, bed - steers her look itself)
         bool AttentionFree => freeMode && !posed && !hugging && !walking && activity == MitaActivity.Free && hideStage == 0
-                              && !cardGame && chamStage == 0 && mitaBody != null && mita != null && pm != null && pm.mainCamera != null && mitaLook != null;
+                              && !cardGame && !tvGame && !(pm != null && pm.animationRun) && chamStage == 0 && mitaBody != null && mita != null && pm != null && pm.mainCamera != null && mitaLook != null;
 
         void TickAttention()
         {

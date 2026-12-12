@@ -34,6 +34,21 @@ namespace MiSidePeaceMode
             var d = PeaceDirector.Instance;
             return d == null || !d.MutesAnimEvent(__instance, x);
         }
+
+        // what ends the card game: the story's game stops itself after a few rounds (reported as cut off after the second turn)
+        [HarmonyPatch(typeof(Location4TableCardGame), nameof(Location4TableCardGame.StopGame)), HarmonyPrefix]
+        static void CardGameStops(Location4TableCardGame __instance)
+        {
+            if (!PeaceMode.Active || __instance == null) return;
+            try { Plugin.Log.LogInfo($"[cards] the game stops: step {__instance.stepGame:0.00}/{__instance.countSteps} time {__instance.timeStepGame:0.00}/{__instance.StopGameTime:0.00} score {__instance.scorePlayer}:{__instance.scoreMita} gameStop {__instance.gameStop}"); } catch { }
+        }
+
+        // a photo taken in the game's photo mode (her "my pose was great, right?" is only for a photo really taken)
+        [HarmonyPatch(typeof(PhotoModeMain), nameof(PhotoModeMain.Screenshot)), HarmonyPostfix]
+        static void PhotoTaken()
+        {
+            if (PeaceDirector.Instance != null) PeaceDirector.Instance.photoShot = true;
+        }
     }
 
     // Runs peace mode inside "Scene 4 - StartSecret": keeps the story's horror beats switched off,
@@ -205,6 +220,7 @@ namespace MiSidePeaceMode
             int stripped = StripHorror() + StripAnimationEvents();
             RewireKitchen();
             HookCardTable();
+            HookTvGame();
             RememberStove();
             try { SetupAtmosphere(); } catch (Exception e) { Plugin.Log.LogError("[night] setup: " + e); }
             try { SetupMusic(); } catch (Exception e) { Plugin.Log.LogError("[music] setup: " + e); }
@@ -364,7 +380,7 @@ namespace MiSidePeaceMode
 
         void OnMitaClicked()
         {
-            if (!freeMode || busy || MenuOpen || fadeTarget > 0 || fadeVal > 0.001f || afterFade != null || cardGame || hugging || lounging || mealWaiting || standingUp) return;
+            if (!freeMode || busy || MenuOpen || fadeTarget > 0 || fadeVal > 0.001f || afterFade != null || cardGame || tvGame || hugging || lounging || mealWaiting || standingUp) return;
             OpenMainMenu();
         }
 
@@ -680,7 +696,7 @@ namespace MiSidePeaceMode
         public void DevSleep() => DoSleep();
         // nothing playing: no lines, no fade, no staged scene (dev scripts wait for this)
         public bool DevMenuUp => MenuOpen && !busy && queue.Count == 0;
-        public bool DevIdle => ready && freeMode && !busy && !cardGame && !GameRunning && !MenuOpen && !pendingMenu && queue.Count == 0 && fadeTarget <= 0f && fadeVal <= 0.001f && afterFade == null && (!posed || showcasing) && photoStage == 0 && pendingWall.Count == 0;
+        public bool DevIdle => ready && freeMode && !busy && !cardGame && !tvGame && !GameRunning && !MenuOpen && !pendingMenu && queue.Count == 0 && fadeTarget <= 0f && fadeVal <= 0.001f && afterFade == null && (!posed || showcasing) && photoStage == 0 && pendingWall.Count == 0;
         // recording: Mita stands at (mx, mz) facing you, you stand at (px, pz) looking at her
         bool showcasing;
         public void DevPitch(float pitch)
@@ -953,6 +969,7 @@ namespace MiSidePeaceMode
 
         // pause / photo mode / sound / staring / real time vs game time
         bool wasPaused, pauseHadPhoto, mismatchSaid;
+        internal bool photoShot;
         float pausedSince, lastPauseLine = -999f, lastMuteLine = -999f, lastStareLine = -999f, stareTime, nextSlowCheck;
         float lastVolume = -1f;
 
@@ -970,16 +987,18 @@ namespace MiSidePeaceMode
             try { if (gc != null) { paused = gc.isPaused; photo = gc.photomode; } } catch { }
             if (paused || photo)
             {
-                if (!wasPaused) { wasPaused = true; pausedSince = now; pauseHadPhoto = false; }
+                if (!wasPaused) { wasPaused = true; pausedSince = now; pauseHadPhoto = false; photoShot = false; }
                 if (photo) pauseHadPhoto = true;
             }
             else if (wasPaused)
             {
                 wasPaused = false;
-                if (freeMode && now - pausedSince > 4f && now - lastPauseLine > 180f)
+                // (photo mode with no photo taken is just time stopped; and nothing while she is hidden in hide and seek -
+                // "my pose" from behind the bookcase)
+                if (freeMode && hideStage == 0 && now - pausedSince > 4f && now - lastPauseLine > 180f)
                 {
                     lastPauseLine = now;
-                    QueueWall(Pick(pauseHadPhoto ? w.PhotoMode : w.Pause));
+                    QueueWall(Pick(pauseHadPhoto && photoShot ? w.PhotoMode : w.Pause));
                 }
             }
 
@@ -1407,10 +1426,69 @@ namespace MiSidePeaceMode
             Plugin.Log.LogInfo($"[peace] card table hooked (table Mita {(mitaGameGo != null)})");
         }
 
+        // The original game stops the cards after 4 rounds (a story interruption), with 3 of 8 cards still in hand:
+        // keep the round count below that while cards are left, and let the last round end it the original way.
+        Location4TableCardGame cardLogic;
+        bool cardLastRound;
+        void TickCardRounds()
+        {
+            if (!cardGame) { cardLastRound = false; return; }
+            if (cardLogic == null) cardLogic = FindObjectOfType<Location4TableCardGame>();
+            var g = cardLogic;
+            if (g == null || !g.play || g.gameStop) return;
+            // (playing the very last card hangs the original code, so the game ends with one card each left)
+            if (g._cnt > 1) { if (g.countSteps > 2) g.countSteps = 2; }
+            else if (!cardLastRound) { cardLastRound = true; g.countSteps = 3; Plugin.Log.LogInfo("[cards] last round"); }
+        }
+
         bool TableMitaUp => cardGame && mitaGameGo != null && mitaGameGo.activeInHierarchy;
         // who is talking right now: the Mita at the card table during a game, else the scene's Mita
         Transform SpeakerBody => TableMitaUp ? mitaGameBody : mitaBody;
         MitaPerson SpeakerPerson => TableMitaUp && mitaGamePerson != null ? mitaGamePerson : mita;
+
+        // The living-room TV game (Interactive Aihastion) is the scene's own: the click walks her to her spot by the TV,
+        // sits you both down and the story's controller (GameTelevision) runs the rest. While it runs nothing of ours may
+        // stop her (our attention used to stop the roaming addon on her way to the TV - the prompts went and she never sat)
+        // and her TV clips' events go through (outside the game, borrowed clips firing those slots switched the TV off,
+        // with its sound, and left the controller finished: the next game showed a black screen with no way out).
+        bool tvGame;
+        float tvSince;
+
+        void HookTvGame()
+        {
+            var tv = Util.FindDeepAll("Interactive Aihastion");
+            var oi = tv != null ? tv.GetComponent<ObjectInteractive>() : null;
+            if (oi == null) { Plugin.Log.LogWarning("[peace] no TV game interactive"); return; }
+            oi.eventClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(new Action(OnTvGameStart)));
+        }
+
+        void OnTvGameStart()
+        {
+            Plugin.Log.LogInfo("[peace] TV game starts");
+            tvGame = true; tvSince = Time.time;
+            ui.CloseMenu();
+            try
+            {
+                if (cooking) StopCooking();
+                if (activity != MitaActivity.Free) { EndRoutine(); walkId++; walking = false; activity = MitaActivity.Free; ShowQuestIcon(false); }
+                StopFollow(false);
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[peace] TV game: routine end: " + e.Message); }
+            // (the click itself set the addon to "interacting": what walks her to the TV; ours must not stop it)
+            addonHeld = false;
+        }
+
+        // over once you are up from the sofa again (the story's stand-up ends your animation)
+        void TickTvGame()
+        {
+            if (!tvGame || Time.time - tvSince < 4f) return;
+            if (pm != null && pm.animationRun) { tvLastBusy = Time.time; return; }
+            if (Time.time - tvLastBusy < 2f) return;
+            tvGame = false;
+            Plugin.Log.LogInfo("[peace] TV game over");
+        }
+        float tvLastBusy;
+        public bool DevTvGame => tvGame;
 
         void OnCardGameStart()
         {
@@ -1467,6 +1545,27 @@ namespace MiSidePeaceMode
             });
         }
 
+        // the cards still in hand when the game ended stay in the air where the hands were (the story's next scene took
+        // the whole table away); the example card on the table stays
+        void ClearTableCards()
+        {
+            int n = 0;
+            try
+            {
+                var g = UnityEngine.Object.FindObjectOfType<Location4TableCardGame>();
+                var keep = g != null ? g.exampleCard : null;
+                foreach (var c in UnityEngine.Object.FindObjectsOfType<Location4TableCardGame_Card>())
+                    if (c != null && c.gameObject != keep && c.gameObject.activeSelf) { c.gameObject.SetActive(false); n++; }
+                if (g != null)
+                {
+                    foreach (var arr in new[] { g.cardsPlayer, g.cardsMita })
+                        if (arr != null) foreach (var h in arr) if (h != null && h.objectCard != null && h.objectCard != keep && h.objectCard.activeSelf) { h.objectCard.SetActive(false); n++; }
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[peace] cards cleanup: " + e.Message); }
+            Plugin.Log.LogInfo($"[peace] {n} cards put away");
+        }
+
         void OnCardGameFinished()
         {
             Plugin.Log.LogInfo("[peace] card game finished");
@@ -1477,6 +1576,7 @@ namespace MiSidePeaceMode
             gameSkinTried = false;
             if (mitaGameGo != null && mitaGameGo.activeSelf) mitaGameGo.SetActive(false);
             cardGame = false;
+            ClearTableCards();
             if (mita != null && !mita.gameObject.activeSelf) mita.gameObject.SetActive(true);
             if (mitaBody != null)
             {
@@ -1560,7 +1660,8 @@ namespace MiSidePeaceMode
             try { ui.Tick(dt); } catch (Exception e) { if (Time.time > uiErrorAt) { uiErrorAt = Time.time + 60f; Plugin.Log.LogError("[ui] " + e); } }
             pendingMenu = false;
 
-            bool canInteract = freeMode && !busy && !MenuOpen && fadeTarget <= 0 && fadeVal <= 0.001f && afterFade == null && !cardGame && !GameRunning
+            try { TickCardRounds(); } catch (Exception e) { Plugin.Log.LogError("[cards] " + e); }
+            bool canInteract = freeMode && !busy && !MenuOpen && fadeTarget <= 0 && fadeVal <= 0.001f && afterFade == null && !cardGame && !tvGame && !GameRunning
                                && !hugging && !lounging && !mealWaiting && !standingUp && !(pm != null && pm.animationRun);
             SetMitaInteractive(canInteract);
             SetSpots(canInteract);
@@ -1573,6 +1674,7 @@ namespace MiSidePeaceMode
             try { TrackMore(Time.realtimeSinceStartup, Personas.Wall(Pn.Id)); } catch (Exception e) { Plugin.Log.LogError("[peace] fourth wall: " + e); }
             TickPhoto();
             TickCardGame();
+            TickTvGame();
             TickTableSkin();
             TickCooking();
             TickEarlyImport();
@@ -1594,7 +1696,7 @@ namespace MiSidePeaceMode
             if (freeMode && !cardGame && !playerInScene) CheckHeadGesture();
             // nothing new starts while the screen is still dark, during a story minigame or right after she finished talking
             bool calm = freeMode && !busy && !MenuOpen && fadeTarget <= 0 && fadeVal <= 0.001f && afterFade == null
-                        && photoStage == 0 && !cardGame && !playerInScene && !GameRunning && Time.time >= quietUntil;
+                        && photoStage == 0 && !cardGame && !tvGame && !playerInScene && !GameRunning && Time.time >= quietUntil;
             TickRoutine(calm && !DevCalm);
             if (busy) calm = false;   // she has just started talking about her plans
             // asleep (or on her way to bed) she has nothing to say
@@ -1987,7 +2089,7 @@ namespace MiSidePeaceMode
         bool addonHeld;
         void HoldAddon(bool hold)
         {
-            if (addon == null || hold == addonHeld) return;
+            if (addon == null || hold == addonHeld || tvGame) return;
             // (not in the middle of a walk of her day - to the stove, the sofa, the bed: the roaming would take her the
             // other way and switch her agent off; the walk's end lets it go again)
             if (!hold && walking) return;
@@ -2062,6 +2164,13 @@ namespace MiSidePeaceMode
             {
                 var t = house.transform.Find(n);
                 if (t != null && !t.gameObject.activeSelf) t.gameObject.SetActive(true);
+            }
+            // (the front door is not under Main but goes on and off with it as the doors switch rooms: Main switched on
+            // by us left a black hole where the door should be, until a door's own switching came round)
+            if (room == "Main")
+            {
+                var d = house.transform.Find("DoorExit");
+                if (d != null && !d.gameObject.activeSelf) { d.gameObject.SetActive(true); Plugin.Log.LogInfo("[peace] front door shown with the hallway"); }
             }
         }
 
@@ -2251,13 +2360,29 @@ namespace MiSidePeaceMode
                     foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<InterfaceFastMenu>()))
                     {
                         var f = o.Cast<InterfaceFastMenu>();
-                        if (f != null && f.gameObject.scene == SceneManager.GetActiveScene()) { fast = f; break; }
+                        // (the pause menu lives under the GameController, which is DontDestroyOnLoad. A prefab has no valid scene.)
+                        if (f != null && f.gameObject.scene.IsValid()) { fast = f; break; }
+                    }
+                    // the game makes its pause menu the first time it is opened: never opened this session, there was none,
+                    // the plain load below ran, and the player (the GameController is DontDestroyOnLoad) stood on in the
+                    // main menu, in time getting out his handheld game (reported). Made now, under the black screen.
+                    var gcNow = gc != null ? gc : UnityEngine.Object.FindObjectOfType<GameController>();
+                    if (fast == null && gcNow != null)
+                    {
+                        try
+                        {
+                            gcNow.FastMenuOpen();
+                            if (gcNow.fastMenuObject != null) fast = gcNow.fastMenuObject.GetComponentInChildren<InterfaceFastMenu>(true);
+                        }
+                        catch (Exception e) { Plugin.Log.LogWarning("[peace] pause menu: " + e.Message); }
                     }
                     try
                     {
                         if (fast != null) { Plugin.Log.LogInfo("[peace] leaving through the pause menu exit"); fast.ExitMainMenu(); return; }
                     }
                     catch (Exception e) { Plugin.Log.LogWarning("[peace] ExitMainMenu failed: " + e.Message); }
+                    // the plain load: the player must not come along into the menu
+                    if (gcNow != null) { Plugin.Log.LogWarning("[peace] no pause menu exit: the player is dropped by hand"); UnityEngine.Object.Destroy(gcNow.gameObject); }
                     // an empty LoadingLevel only means "menu" on the very first load; later SceneLoading tries to load "" and hangs
                     GlobalGame.LoadingLevel = "SceneMenu";
                     SceneManager.LoadScene("SceneLoading");
@@ -2336,7 +2461,7 @@ namespace MiSidePeaceMode
 
         void BeginInteraction()
         {
-            if (freeMode && addon != null && !addonHeld)
+            if (freeMode && addon != null && !addonHeld && !tvGame)
             {
                 // the addon walks her to a talk spot in front of you; when she is already close that walk ran into
                 // the player and shoved them aside, so close by she just stops where she is
@@ -2354,7 +2479,7 @@ namespace MiSidePeaceMode
 
         void EndInteraction()
         {
-            if (!freeMode || addon == null || addonHeld) return;
+            if (!freeMode || addon == null || addonHeld || tvGame) return;
             if (talkInPlace) addon.InteractiveActiveWithoutCheckPosition(false);
             else addon.InteractiveActive(false);
         }

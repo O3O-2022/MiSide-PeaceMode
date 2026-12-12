@@ -58,7 +58,7 @@ namespace MiSidePeaceMode
         float safetyErrorAt;
         float nextSafety, offMeshSince = -1f, hipsOffSince = -1f, agentOffSince = -1f;
 
-        bool SafetyHands => posed || hugging || lying || cardGame || GameRunning || photoStage != 0 || cooking
+        bool SafetyHands => posed || hugging || lying || cardGame || tvGame || GameRunning || photoStage != 0 || cooking
                             || activity == MitaActivity.Sleeping || activity == MitaActivity.OnSofa || activity == MitaActivity.Cooking || activity == MitaActivity.MealReady
                             || (pm != null && pm.animationRun) || fadeTarget > 0f || afterFade != null || !freeMode;
 
@@ -75,7 +75,8 @@ namespace MiSidePeaceMode
             // her agent switched off with nobody holding her (a scene that ended without giving her back);
             // not while she stands still on purpose: for you looking at her, a menu open, her talking
             // (turning the roaming back on then left her in a T-pose in front of the menu, 2026-10-23)
-            bool stillOnPurpose = attentiveHold || MenuOpen || pendingMenu || busy;
+            // (and following you: she stops each time she has caught up, and the roaming must not take over then)
+            bool stillOnPurpose = attentiveHold || MenuOpen || pendingMenu || busy || following;
             if (!nma.enabled && stillOnPurpose) { agentOffSince = -1f; return; }
             if (!nma.enabled)
             {

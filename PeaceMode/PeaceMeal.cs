@@ -150,6 +150,9 @@ namespace MiSidePeaceMode
             }
             PoseMitaUpright(seat, plate - seat);
             HoldClip(eatClip);
+            // (Scene 3's eating clip puts her hips off her root's spot: they ended up in the table, her chest through
+            // the tabletop - once she sits, her hips go over the chair)
+            After(2f, () => SeatMealHips(seat, Time.time + 20f));
             try { mitaLook?.Activation(false); } catch { }
             mitaSeated = true;
             // the story's fork, in her right hand
@@ -157,6 +160,20 @@ namespace MiSidePeaceMode
             mealFork = PutInHand(fork);
             if (mealFork != null) { fork.gameObject.SetActive(false); mealFood = mealFork.GetComponent<Location3FoodMita>(); }
             Plugin.Log.LogInfo($"[meal] Mita seated at {seat}, fork {(mealFork != null)}");
+        }
+
+        void SeatMealHips(Vector3 chair, float until)
+        {
+            if (!mitaSeated || !posed || poseHips == null) return;
+            if (poseHips.position.y - posePos.y > 0.75f)
+            {
+                if (Time.time < until) After(0.25f, () => SeatMealHips(chair, until));
+                else Plugin.Log.LogWarning($"[meal] she never sat down (hips {poseHips.position}): left where she is");
+                return;
+            }
+            var d = chair - poseHips.position; d.y = 0;
+            Plugin.Log.LogInfo($"[meal] her hips {poseHips.position}, the chair {chair}: {d.magnitude:0.00} m apart");
+            if (d.magnitude > 0.06f && d.magnitude < 1f) posePos += d;
         }
 
         // A borrowed clip she keeps playing while posed (eating at the table, cooking at the stove). Pausing her
@@ -334,7 +351,10 @@ namespace MiSidePeaceMode
         public bool MutesAnimEvent(Animator_FunctionsOverride a, int slot)
         {
             if (a == null || mitaAnim == null || a.Pointer != mitaAnim.Pointer) return false;
-            bool mute = mealSet != null || eating || cooking || devMuteEvents || PlayingBorrowed();
+            // (slots 2-7 are the TV game's: gamepad, remote, StartTelevision, TV off + StartFinishTelevision. Borrowed
+            // clips - the hug's - fire 6 and 7: outside the game that made the TV click off and broke the next game)
+            bool tvSlot = slot >= 2 && slot <= 7;
+            bool mute = mealSet != null || eating || cooking || devMuteEvents || PlayingBorrowed() || (tvSlot && !tvGame);
             if (DevRunner.Active) Plugin.Log.LogInfo($"[peace] Mita animation event {slot}{(mute ? " (muted)" : "")}");
             if (mitaSeated) MitaBite(slot);
             return mute;

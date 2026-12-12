@@ -275,15 +275,26 @@ namespace MiSidePeaceMode
                 fadeTarget = 0f;
                 // (her sit clip carries her hips off her feet's spot, the way the dance clips do: once she's down, her
                 // hips go over the chair she pulled out)
-                After(4f, () =>
-                {
-                    if (hammerStage != 1 || !posed || poseHips == null || hammerChairOurs == null) return;
-                    var d = hammerChairOurs.position - poseHips.position; d.y = 0;
-                    Plugin.Log.LogInfo($"[hammer] her hips {poseHips.position}, the chair {hammerChairOurs.position}: {d.magnitude:0.00} m apart");
-                    if (d.magnitude > 0.08f && d.magnitude < 1.2f) posePos += d;
-                });
+                // (watched, not timed: her sit sometimes starts late - on a slow PC she was still standing at 4 s, the shift
+                // was worked out from her standing hips, and then the sit put her down behind the chair, in the air)
+                After(2f, () => SeatHammerHips(Time.time + 25f));
                 After(4.5f, HammerIntro);
             };
+        }
+
+        void SeatHammerHips(float until)
+        {
+            if (hammerStage != 1 || !posed || poseHips == null || hammerChairOurs == null) return;
+            // (her hips at about 0.5 m once she sits; standing they are near 1 m)
+            if (poseHips.position.y - posePos.y > 0.75f)
+            {
+                if (Time.time < until) After(0.25f, () => SeatHammerHips(until));
+                else Plugin.Log.LogWarning($"[hammer] she never sat down (hips {poseHips.position}): left where she is");
+                return;
+            }
+            var d = hammerChairOurs.position - poseHips.position; d.y = 0;
+            Plugin.Log.LogInfo($"[hammer] her hips {poseHips.position}, the chair {hammerChairOurs.position}: {d.magnitude:0.00} m apart");
+            if (d.magnitude > 0.08f && d.magnitude < 1.2f) posePos += d;
         }
 
         void HammerIntro()
