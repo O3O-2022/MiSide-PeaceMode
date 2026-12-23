@@ -37,8 +37,8 @@ namespace MiSidePeaceMode
 
         // on her eyes: placed from her eye bones (her face's own frame, whatever the clip does with her body),
         // then they follow the head bone
-        float glassesFwd = 0.03f, glassesUp = -1f;   // (-1: her own; the eye bones sit below the drawn eyes, by model)
-        float GlassesUp => glassesUp >= 0f ? glassesUp : Pn.Id == "sleepy" ? 0.075f : 0.05f;
+        float glassesFwd = 0.048f, glassesUp = -1f;   // (-1: her own; the eye bones sit below the drawn eyes, by model)
+        float GlassesUp => glassesUp >= 0f ? glassesUp : Pn.Id == "crazy" ? 0.034f : Pn.Id == "short" ? 0.013f : 0f;
         Vector3 glassesTurn = new Vector3(-90f, 180f, 0f);   // (the frame is modelled lying flat)
 
         bool FaceFrame(out Vector3 eyes, out Vector3 fwd, out Vector3 up)
@@ -59,14 +59,23 @@ namespace MiSidePeaceMode
         void PutGlassesOn()
         {
             if (glassesTemplate == null || mitaBody == null || glassesOn != null) return;
-            var head = Util.FindDeep(mitaBody, "Head");
-            if (head == null || !FaceFrame(out var eyes, out var fwd, out var up)) return;
+            var own = Util.FindDeep(mitaBody, "Head");
+            if (own == null || !FaceFrame(out var eyes, out var fwd, out var up)) return;
+            // The other Mitas are a model of their own over the hidden original, following her pose: on the hidden head the
+            // glasses drifted off the face you see with every turn of it (up to 7 cm on Cappie). They go on the shown head.
+            var head = own;
+            if (skin != null && skin.Root != null)
+            {
+                SyncSkin();
+                var shown = Util.FindDeep(skin.Root.transform, "Head");
+                if (shown != null) { head = shown; eyes += shown.position - own.position; }
+            }
             glassesOn = Instantiate(glassesTemplate);
             glassesOn.name = "PeaceGlasses";
             glassesOn.transform.SetPositionAndRotation(eyes + fwd * glassesFwd + up * GlassesUp, Quaternion.LookRotation(fwd, up) * Quaternion.Euler(glassesTurn));
             glassesOn.transform.SetParent(head, true);
             glassesOn.SetActive(true);
-            Plugin.Log.LogInfo($"[glasses] on at {glassesOn.transform.position} (eyes {eyes}, face {fwd}) turn {glassesTurn}");
+            Plugin.Log.LogInfo($"[glasses] on at {glassesOn.transform.position} (eyes {eyes}, face {fwd}) on {Util.PathOf(head)}, {(head.position - own.position).magnitude * 1000f:0} mm from the hidden head");
         }
 
         void TakeGlassesOff()

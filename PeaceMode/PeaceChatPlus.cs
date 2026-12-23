@@ -15,13 +15,6 @@ namespace MiSidePeaceMode
     //    key, a connection test, forgetting.
     public partial class PeaceDirector
     {
-        // tag -> motion
-        static readonly Dictionary<string, string> ChatMotions = new Dictionary<string, string>
-        {
-            ["nod"] = "@nod", ["shake"] = "@shake", ["tilt"] = "@tilt", ["shy"] = "@shy", ["lookaway"] = "@lookaway",
-            ["wave"] = "@wave", ["cheer"] = "@cheer", ["explain"] = "@explain",
-        };
-
         string MemoryFile => Path.Combine(BepInEx.Paths.ConfigPath, $"MiSidePeaceMode_{Pn.Id}.memory.txt");
         List<string> memory;
         string memoryOf;
@@ -133,7 +126,7 @@ namespace MiSidePeaceMode
             var items = new List<MenuItem>
             {
                 new MenuItem("자유롭게 말하기") { Hint = Loc.T(PeaceMode.AiEnabled.Value ? "켜짐" : "꺼짐") },
-                new MenuItem("AI 서버") { Hint = pi >= 0 ? AiPresets[pi].name : Loc.T("직접 설정") },
+                new MenuItem("AI 서버") { Step = d => { PickAiPreset(Turn(pi, d, AiPresets.Length)); RefreshAi(); }, Hint = pi >= 0 ? AiPresets[pi].name : Loc.T("직접 설정") },
                 new MenuItem("모델") { Hint = aiFetching ? Loc.T("불러오는 중…") : model },
                 new MenuItem("API 키") { Hint = Loc.T(string.IsNullOrWhiteSpace(PeaceMode.AiApiKey.Value) ? (ChatClient.IsCloud(PeaceMode.AiEndpoint.Value) ? "필요해요" : "없음") : "설정됨") },
                 new MenuItem("연결 시험") { Hint = aiTesting ? Loc.T("기다리는 중…") : null },
@@ -142,12 +135,13 @@ namespace MiSidePeaceMode
             };
             var acts = new List<Action>
             {
-                () => { PeaceMode.AiEnabled.Value = !PeaceMode.AiEnabled.Value; RefreshAi(); ui.Toast(Loc.T("저장했어요")); },
-                () => { PickAiPreset((pi + 1) % AiPresets.Length); RefreshAi(); ui.Toast(Loc.T("저장했어요")); },
+                () => { PeaceMode.AiEnabled.Value = !PeaceMode.AiEnabled.Value; RefreshAi(); },
+                () => { PickAiPreset(Turn(pi, 1, AiPresets.Length)); RefreshAi(); },
                 NextAiModel,
                 () => StartTyping(Typing.ApiKey),
                 TestAi,
-                () => { memory = new List<string>(); memoryOf = Pn.Id; SaveMemory(); chatHistory = new List<ChatClient.Msg>(); chatHistoryOf = Pn.Id; SaveChat(); RefreshAi(); ui.Toast(Loc.F("{0}가 기억을 잊었어요", ShortName)); },
+                // (one press threw away everything she remembers: asked once more)
+                () => ShowMenu("기억 지우기", new List<string> { "기억 지우기", "그만두기" }, new List<Action> { () => { memory = new List<string>(); memoryOf = Pn.Id; SaveMemory(); chatHistory = new List<ChatClient.Msg>(); chatHistoryOf = Pn.Id; SaveChat(); if (menuStack.Count > 0) menuStack.RemoveAt(menuStack.Count - 1); RefreshAi(); ui.Toast(Loc.F("{0}가 기억을 잊었어요", ShortName)); }, () => { } }),
                 () => { },
             };
             ShowItems("AI 대화", items, acts, OpenAiMenu);

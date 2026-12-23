@@ -170,6 +170,8 @@ namespace MiSidePeaceMode
         }
         public void PanelMove(int d) => panel.Move(d);
         public void PanelPickSelected() => panel.PickSelected();
+        public int PanelSelected => panel.Selected;
+        public void PanelStep(int d) => panel.Step(d);
         public void PanelBack() => panel.Back();
         public void PanelSelect(int i) => panel.Select(i);
         public void PickRow(int i) { if (panel.Open) panel.PickAny(i); else Choose(i); }
@@ -359,7 +361,7 @@ namespace MiSidePeaceMode
         Text inputHint;
 
         public bool InputOpen => inputPanel != null && inputPanel.activeSelf;
-        public string InputText => input != null ? input.text : "";
+        public string InputText => typingOurselves ? typed : input != null ? input.text : "";
 
         public void OpenInput(string hint, bool secret = false)
         {
@@ -391,20 +393,21 @@ namespace MiSidePeaceMode
             if (inputHint != null) inputHint.text = hint;
             input.contentType = secret ? InputField.ContentType.Password : InputField.ContentType.Standard;
             input.characterLimit = secret ? 0 : 120;   // (an OpenAI key is ~170 characters)
+            typingOurselves = false; typed = ""; inputSecret = secret; inputTries = 0; typedCount = 0;
+            input.enabled = true;
             input.text = "";
+            PeaceTyping.Begin();
             if (!inputPanel.activeSelf) inputOpenedAt = Time.unscaledTime;
             inputPanel.SetActive(true);
             Input.imeCompositionMode = IMECompositionMode.On;
             EnsureEventSystem();
             FocusInput();
-            inputChecked = false;
         }
 
         // The InputField only gets keys through the scene's EventSystem. A player reported a box that took no typing at
         // all (name, birthday, API key): make sure one is there and on, and if the field still isn't focused, type into
         // it ourselves from Input.inputString (backspace and Ctrl+V too; no IME composition on that path).
         GameObject ownEventSystem;
-        bool inputChecked;
 
         void EnsureEventSystem()
         {
@@ -439,48 +442,69 @@ namespace MiSidePeaceMode
 
         public void DevDeselect() { try { UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null); } catch { } }
 
+        // typing for the field: our own text, drawn by us (the field is off, nothing of it can get in the way)
+        bool typingOurselves, inputSecret;
+        string typed = "";
+        int inputTries, typedCount;
+        public static bool DevNoField;           // (dev: the field never takes the focus)
+
+        public bool InputEnter => Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || (InputOpen && typingOurselves && PeaceTyping.Enter);
+        public bool InputEscape => Input.GetKeyDown(KeyCode.Escape) || (InputOpen && typingOurselves && PeaceTyping.Escape);
+
         void TickInput()
         {
             if (!InputOpen || input == null) return;
-            if (input.isFocused) return;
-            // (the field activates on the frame after Select: give it a moment before typing for it)
-            if (Time.unscaledTime - inputOpenedAt < 0.5f) return;
-            if (!inputChecked)
+            if (!typingOurselves)
             {
-                inputChecked = true;
+                if (input.isFocused && !DevNoField) return;
+                // (the field activates on the frame after Select: give it a moment, ask twice more, then type for it)
+                if (Time.unscaledTime - inputOpenedAt < 0.4f + 0.3f * inputTries) return;
+                if (inputTries < 2) { inputTries++; EnsureEventSystem(); FocusInput(); return; }
                 var es = UnityEngine.EventSystems.EventSystem.current;
                 Plugin.Log.LogWarning("[ui] input: field not focused, typing for it (EventSystem " + (es == null ? "none" : es.name + ", selected " + (es.currentSelectedGameObject == null ? "none" : es.currentSelectedGameObject.name)) + ")");
+                typed = input.text ?? "";
+                typingOurselves = true;
+                try { input.DeactivateInputField(); } catch { }
+                input.enabled = false;
             }
-            var text = input.text ?? "";
-            bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-            if (ctrl && Input.GetKeyDown(KeyCode.V))
+            var got = PeaceTyping.Read();
+            if (PeaceTyping.Paste) { var clip = PeaceTyping.Clipboard(); typed += clip; typedCount += clip.Length; }
+            foreach (var c in got)
             {
-                var paste = (GUIUtility.systemCopyBuffer ?? "").Replace("\r", "").Replace("\n", "").Trim();
-                if (paste.Length > 0) input.text = text + paste;
-                return;
+                if (c == '\b') { if (typed.Length > 0) typed = typed.Substring(0, typed.Length - 1); }
+                else if (!char.IsControl(c)) { typed += c; typedCount++; }
             }
-            var typed = Input.inputString;
-            if (string.IsNullOrEmpty(typed)) return;
-            foreach (var c in typed)
-            {
-                if (c == '\b') { if (text.Length > 0) text = text.Substring(0, text.Length - 1); }
-                else if (char.IsControl(c)) { }
-                else text += c;
-            }
-            input.text = text;
+            if (!inputSecret && typed.Length > 120) typed = typed.Substring(0, 120);
+            DrawTyped();
         }
 
-        public void SetInputText(string t) { if (input != null) input.text = t ?? ""; }
+        void DrawTyped()
+        {
+            var label = input != null ? input.textComponent : null;
+            if (label == null) return;
+            string half = "";
+            try { half = Input.compositionString ?? ""; } catch { }
+            var show = (inputSecret ? new string('*', typed.Length) : typed) + half;
+            // (the box is one line: its end is what you are typing)
+            if (show.Length > 60) show = "…" + show.Substring(show.Length - 59);
+            if (inputHint != null) inputHint.enabled = show.Length == 0;
+            label.enabled = true;
+            label.text = show + (Time.unscaledTime % 1f < 0.5f ? "|" : "");
+        }
+
+        public void SetInputText(string t) { typed = t ?? ""; if (input != null) input.text = t ?? ""; }
 
         public void FocusInput()
         {
             if (input == null) return;
-            try { input.Select(); input.ActivateInputField(); } catch { }
+            try { input.Select(); input.ActivateInputField(); } catch (Exception e) { Plugin.Log.LogWarning("[ui] input: focus " + e.Message); }
         }
 
         public void CloseInput()
         {
             if (inputPanel == null) return;
+            if (typingOurselves) Plugin.Log.LogInfo($"[ui] input: closed, {typedCount} characters typed for it ({(PeaceTyping.FromWindows ? "Windows" : "Unity")} keys)");
+            typingOurselves = false;
             try { input.DeactivateInputField(); } catch { }
             inputPanel.SetActive(false);
             Input.imeCompositionMode = IMECompositionMode.Auto;

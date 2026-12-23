@@ -148,11 +148,14 @@ namespace MiSidePeaceMode
                 PoseMitaUpright(spot, plate - spot);
                 return;
             }
+            seat = PullOutHerChair(seat);
+            gestureUntil = Mathf.Max(gestureUntil, Time.time + 0.05f);   // (no idle asked for on the way)
             PoseMitaUpright(seat, plate - seat);
             HoldClip(eatClip);
+            CutToHeld();
             // (Scene 3's eating clip puts her hips off her root's spot: they ended up in the table, her chest through
             // the tabletop - once she sits, her hips go over the chair)
-            After(2f, () => SeatMealHips(seat, Time.time + 20f));
+            SeatMealHips(seat);
             try { mitaLook?.Activation(false); } catch { }
             mitaSeated = true;
             // the story's fork, in her right hand
@@ -162,18 +165,37 @@ namespace MiSidePeaceMode
             Plugin.Log.LogInfo($"[meal] Mita seated at {seat}, fork {(mealFork != null)}");
         }
 
-        void SeatMealHips(Vector3 chair, float until)
+        // Held there for the whole meal: measured once and moved once, she was caught half way into the clip (0.9 m off) and sat
+        // at the corner of the table, or passed over it on the way to her chair.
+        Vector3 mealSeat;
+        void SeatMealHips(Vector3 chair) => mealSeat = chair;
+
+        void KeepMealSeat()
         {
-            if (!mitaSeated || !posed || poseHips == null) return;
-            if (poseHips.position.y - posePos.y > 0.75f)
+            if (!mitaSeated || mealSeat == Vector3.zero || poseHips == null || heldClip == null || heldClip.name != "Mita Eating") return;
+            if (poseHips.position.y - posePos.y > 0.75f) return;   // (still standing)
+            var d = mealSeat - poseHips.position; d.y = 0;
+            mitaBody.position += d;
+        }
+
+        // Mini Mita's model has a skeleton of its own and no sitting clip: it stands at the hidden body's feet, so at the table and
+        // on the sofa she was on the floor, out of sight inside the furniture. There she stands up on the seat.
+        bool ownOnSeat;
+        void SeatOwnModel()
+        {
+            if (skin == null || !skin.OwnAnimator || skin.Root == null) return;
+            var root = skin.Root.transform;
+            bool meal = mitaSeated && mealSeat != Vector3.zero && poseHips != null, sofa = seatHips != Vector3.zero;
+            if (posed && (meal || sofa))
             {
-                if (Time.time < until) After(0.25f, () => SeatMealHips(chair, until));
-                else Plugin.Log.LogWarning($"[meal] she never sat down (hips {poseHips.position}): left where she is");
-                return;
+                var at = sofa ? seatHips : new Vector3(mealSeat.x, poseHips.position.y, mealSeat.z);
+                if (!sofa && at.y - posePos.y > 0.75f) at.y = posePos.y + 0.55f;   // (the hidden body is not down yet)
+                var front = sofa ? ToTv : poseRot * Vector3.forward;
+                root.SetPositionAndRotation(at + Vector3.down * 0.1f, Quaternion.LookRotation(front));
+                if (!ownOnSeat) Plugin.Log.LogInfo($"[skin] on the seat: {root.position}");
+                ownOnSeat = true;
             }
-            var d = chair - poseHips.position; d.y = 0;
-            Plugin.Log.LogInfo($"[meal] her hips {poseHips.position}, the chair {chair}: {d.magnitude:0.00} m apart");
-            if (d.magnitude > 0.06f && d.magnitude < 1f) posePos += d;
+            else if (ownOnSeat) { ownOnSeat = false; root.localPosition = Vector3.zero; root.localRotation = Quaternion.identity; }
         }
 
         // A borrowed clip she keeps playing while posed (eating at the table, cooking at the stove). Pausing her
@@ -219,6 +241,7 @@ namespace MiSidePeaceMode
         Transform PutInHand(Transform template)
         {
             var hand = mitaBody != null ? Util.FindDeep(mitaBody, "RightItem") : null;
+            SetProps(false);   // (never two things in one hand)
             if (template == null || hand == null) { Plugin.Log.LogWarning($"[peace] prop for her hand: template {(template != null)} hand {(hand != null)}"); return null; }
             var t = Instantiate(template.gameObject).transform;
             t.name = template.name;
@@ -290,6 +313,7 @@ namespace MiSidePeaceMode
                         Plugin.Log.LogInfo("[meal] cleared from the player: " + Util.PathOf(t));
                         Destroy(t.gameObject);
                     }
+            RestoreMealChairs();
             mealSet = null; sitAnim = null; eatKey = null; mealFork = null; mealFood = null;
             if (mitaSeated)
             {

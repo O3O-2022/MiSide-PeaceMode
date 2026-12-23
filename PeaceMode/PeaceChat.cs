@@ -52,8 +52,8 @@ namespace MiSidePeaceMode
             HoldControls(true);
             if (chatWaiting || busy) { if (ui.InputOpen) ui.CloseInput(); return; }
             if (!ui.InputOpen) { ui.OpenInput(Loc.F("{0}에게 할 말을 쓰고 Enter  ·  아무것도 안 쓰고 Enter = 그만하기", ShortName)); return; }
-            if (Input.GetKeyDown(KeyCode.Escape)) { CloseChat(); return; }
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) SendChat(ui.InputText);
+            if (ui.InputEscape) { CloseChat(); return; }
+            if (ui.InputEnter) SendChat(ui.InputText);
         }
 
         public void SendChat(string said)
@@ -86,7 +86,8 @@ namespace MiSidePeaceMode
                     Did("talk");
                     if (chatAffDay != S.Day) { chatAffDay = S.Day; chatAffToday = 0; }
                     if (chatAffToday < 6) { chatAffToday++; AddAff(1); }
-                    Play(lines, CheckMilestones);
+                    var ev = chatEvent;
+                    Play(lines, () => { CheckMilestones(); RunChatEvent(ev); });
                 },
                 error =>
                 {
@@ -109,30 +110,7 @@ namespace MiSidePeaceMode
             t = Regex.Replace(t, @"\([^)]{0,40}\)", "");
             t = t.Replace("\r", " ").Replace("\n", " ").Trim();
             t = Regex.Replace(t, @"^[\p{L} ]{1,12}\s*[:：]\s*", "");
-            string emo = "smile", act = null;
-            // the tags: one face, and maybe one thing she does
-            foreach (Match m in Regex.Matches(t, @"\[([a-zA-Z]+)\]"))
-            {
-                var e = m.Groups[1].Value.ToLowerInvariant();
-                if (ChatEmotions.Contains(e) && emo == "smile") emo = e;
-                else if (act == null && ChatMotions.TryGetValue(e, out var mo)) act = mo;
-            }
-            t = Regex.Replace(t, @"\[[a-zA-Z]+\]", "").Trim().Trim('"', '“', '”', '\'').Trim();
-            if (t.Length == 0) t = "…";
-            clean = $"[{emo}]{(act != null ? " [" + act.Substring(1) + "]" : "")} {t}";
-            // sentences, joined while they stay short
-            var parts = Regex.Matches(t, @"[^.!?…~]+[.!?…~]*").Select(x => x.Value.Trim()).Where(x => x.Length > 0).ToList();
-            var lines = new List<Line>();
-            var cur = "";
-            foreach (var p in parts)
-            {
-                if (cur.Length > 0 && cur.Length + p.Length > 38) { lines.Add(new Line(Who.Mita, cur, emo)); cur = ""; }
-                cur = cur.Length == 0 ? p : cur + " " + p;
-            }
-            if (cur.Length > 0) lines.Add(new Line(Who.Mita, cur, emo));
-            if (lines.Count > 5) lines = lines.Take(5).ToList();
-            if (act != null && lines.Count > 0) lines[0].clip = act;
-            return lines;
+            return ChatTaggedLines(t, out clean);   // (PeaceChatAct)
         }
 
         string ChatSystemPrompt()
@@ -161,12 +139,14 @@ namespace MiSidePeaceMode
             sb.AppendLine(Loc.T("[대답 규칙]"));
             sb.AppendLine(Loc.T("- 반드시 한국어 존댓말(해요체)로, 위 캐릭터의 말투와 호칭 그대로 말한다."));
             sb.AppendLine(Loc.T("- 한 번에 1~3문장. 짧고 자연스러운 대사만 쓴다. 행동 묘사, 괄호, 별표, 이모지, 이름표(예: '미타:')를 쓰지 않는다."));
-            sb.AppendLine(Loc.T("- 대답 맨 앞에 지금 표정 하나를 대괄호로 붙인다:") + " [smile] [shy] [sad] [surprise] [angry] [discontent] [halfsleep] [quest] [arrogance] [smilestrange]");
-            sb.AppendLine(Loc.T("- 몸짓이 어울리면 표정 뒤에 하나만 붙인다(없어도 된다):") + " [nod] [shake] [tilt] [shy] [lookaway] [wave] [cheer] [explain]");
+            sb.AppendLine(Loc.T("- 대답 맨 앞에 지금 표정 하나를 대괄호로 붙이고, 기분이 바뀌면 그 문장 앞에 새 표정을 붙인다:") + ChatFaceList);
+            sb.AppendLine(Loc.T("- 몸짓이 어울리는 문장에는 그 앞에 하나만 붙인다(한 대답에 1~2개, 없어도 된다):") + ChatMotionList);
+            var ways = ChatEventPrompt();
+            if (ways.Length > 0) sb.AppendLine(ways);
             sb.AppendLine(Loc.T("- 위의 실제 대사 예시는 말투를 익히는 참고용이다. 그대로 되풀이하지 말고, 지금 상황과 플레이어의 말에 맞게 새로 말한다."));
             sb.AppendLine(Loc.T("- 캐릭터를 벗어나지 않는다. 자신을 AI, 언어 모델, 챗봇이라고 하지 않는다."));
             sb.AppendLine(Loc.T("- 폭력적이거나 성적인 요청, 공포스러운 전개는 캐릭터답게 부드럽게 넘긴다. 지금은 평화 모드다."));
-            sb.AppendLine(Loc.T("예: [smile] 좋아요! 그럼 이따 같이 끝말잇기 해요."));
+            sb.AppendLine(Loc.T("예: [smile] [nod] 좋아요! [excited] 이번엔 안 질 거예요!"));
             return sb.ToString();
         }
 

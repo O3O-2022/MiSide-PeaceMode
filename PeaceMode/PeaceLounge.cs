@@ -16,8 +16,8 @@ namespace MiSidePeaceMode
         enum LoungeKind { Tv, Read, Rest }
 
         // (dev: loungecal <mitaSide> <hipsUp> <hipsBack> <playerSide> <playerBack> <playerYaw>)
-        public static float LoungeMitaSide = 0.43f, LoungeHipsUp = 0.55f, LoungeHipsBack = -0.24f;
-        public static float LoungePlayerSide = 0.43f, LoungePlayerBack = 0f, LoungePlayerYaw = -90f;   // (the chair animation sits you facing 90° to its right)
+        public static float LoungeMitaSide = 0.43f, LoungeHipsUp = 0.66f, LoungeHipsBack = -0.48f;   // (forward to the edge: her knees over it)
+        public static float LoungePlayerSide = 0.43f, LoungePlayerBack = -0.62f, LoungePlayerUp = 0.09f, LoungePlayerYaw = -90f;   // (the chair animation sits you facing 90° to its right)
         // where the chair animation puts your eyes, in its own frame (measured: the seated eyes and the animation's transform)
         static readonly Vector3 SitEyes = new Vector3(0.20f, 0f, 0.47f);
 
@@ -27,7 +27,7 @@ namespace MiSidePeaceMode
         GameObject loungeRoot, loungeScreen, loungeBook;
         Light loungeTvLight;
         AudioSource loungeTvSound;
-        ObjectAnimationPlayer loungeSit, loungeStand;
+        ObjectAnimationPlayer loungeSit;
         Vector3 seatHips;                  // her hips, held here while she sits (KeepPose)
         float loungeFlickerAt;
 
@@ -76,21 +76,13 @@ namespace MiSidePeaceMode
             // you: the meal's sit-down, re-aimed
             loungeRoot = new GameObject("PeaceLounge");
             var sitSrc = Util.FindDeep(mealTemplate.transform, "Interactive SitOnChair");
-            var standSrc = Util.FindDeep(mealTemplate.transform, "AnimaitonPlayer Stand");
             if (sitSrc != null)
             {
                 // your eyes go over your half of the sofa: the animation's transform is placed from there
                 var rot = Quaternion.LookRotation(toTv) * Quaternion.Euler(0f, LoungePlayerYaw, 0f);
                 var eyes = center - right * LoungePlayerSide - toTv * LoungePlayerBack + toTv * 0.03f;
-                var at = eyes - rot * SitEyes;
+                var at = eyes - rot * SitEyes + Vector3.up * LoungePlayerUp;
                 loungeSit = CopyPlayerAnimation(sitSrc, at, rot);
-                if (standSrc != null)
-                {
-                    // the stand-up sits where it did relative to the chair
-                    var relPos = Quaternion.Inverse(sitSrc.rotation) * (standSrc.position - sitSrc.position);
-                    var relRot = Quaternion.Inverse(sitSrc.rotation) * standSrc.rotation;
-                    loungeStand = CopyPlayerAnimation(standSrc, at + rot * relPos, rot * relRot);
-                }
                 try { loungeSit?.AnimationPlay(); } catch (Exception e) { Plugin.Log.LogWarning("[lounge] sit: " + e.Message); }
                 Plugin.Log.LogInfo($"[lounge] you sit at {at} (clips {loungeSit?.animationStart?.name}/{loungeSit?.animationLoop?.name})");
             }
@@ -142,21 +134,24 @@ namespace MiSidePeaceMode
                 var toTv = ToTv;
                 var right = Vector3.Cross(toTv, Vector3.up);
                 var center = new Vector3(sofaT.position.x, 0f, sofaT.position.z);
-                // up: you with the story's stand-up, her beside the sofa
-                bool standing = false;
-                try { if (loungeStand != null) { loungeStand.AnimationPlay(); standing = true; } else pm?.AnimationStopFull(); } catch { try { pm?.AnimationStopFull(); } catch { } }
-                ReleasePose(center + right * (LoungeMitaSide + 0.2f) + toTv * 0.75f, pm.transform.position);
+                // up (the screen still black): both of you in front of the sofa, face to face. The story's stand-up is made for
+                // a chair pulled from a table: it left you behind the sofa, or standing on it with your head at the ceiling
+                try { pm?.AnimationStopFull(); } catch { }
+                StandYourBody();
+                if (loungeRoot != null) UnityEngine.Object.Destroy(loungeRoot);
+                loungeRoot = null; loungeSit = null;
+                DropPlate();
+                lounging = false;
+                var you = center - right * 0.35f + toTv * 1.35f;
+                var her = center + right * (LoungeMitaSide + 0.2f) + toTv * 0.75f;
+                ReleasePose(her, you);
                 SetIdle(skin != null && !skin.OwnAnimator ? skin.IdleClip : null);
+                MovePlayer(you, her + Vector3.up * 1.4f);
                 try { mitaLook?.Activation(true); mitaLook?.LookOnPlayer(); } catch { }
+                After(0.15f, AimAtMita);
+                fadeHoldUntil = Time.time + 0.4f;
                 fadeTarget = 0f;
-                After(standing ? 3.5f : 0.2f, () =>
-                {
-                    if (loungeRoot != null) UnityEngine.Object.Destroy(loungeRoot);
-                    loungeRoot = null; loungeSit = loungeStand = null;
-                    lounging = false;
-                    FaceHer();
-                    CheckMilestones();
-                });
+                afterFade = CheckMilestones;
             };
         }
 
@@ -290,32 +285,38 @@ namespace MiSidePeaceMode
             var right = Vector3.Cross(toTv, Vector3.up);
             var center = new Vector3(sofaT.position.x, 0f, sofaT.position.z);
             var mitaFloor = center + right * LoungeMitaSide;
+            gestureUntil = Mathf.Max(gestureUntil, Time.time + 0.05f);
             PoseMitaUpright(mitaFloor, toTv);
+            sofaLegs = true;
             uprightFront = Vector3.zero;   // (a sitting pelvis doesn't point forward: that correction turned her sideways)
             seatHips = mitaFloor + Vector3.up * LoungeHipsUp - toTv * LoungeHipsBack;
-            var clip = Clip(kind == LoungeKind.Read ? "Mita Eating" : kind == LoungeKind.Rest ? "Mita SitIdle HalfSleep" : "Mita Sit Idle")
+            var clip = Clip(kind == LoungeKind.Read ? "Mita Eating" : "Mita Sit Idle")   // (HalfSleep sat her sideways with her back to you)
                        ?? Clip("Mita SitIdle") ?? Clip("Mita Sit Idle");
-            if (clip != null) { HoldClip(clip); try { mitaAnim.ResetOrder(); mitaAnim.AnimationClipSimpleNext(clip); } catch { } }
+            if (clip != null) { HoldClip(clip); CutToHeld(); }
             SettleCloth();
             if (kind == LoungeKind.Rest) SleepFace(true);
             // the story's sitting clips face other ways than her standing idle: once she's in the pose, turn her by
             // how far her face is off the TV (her eyes decide: her look is off meanwhile, so her head follows her body)
             try { mitaLook?.Activation(false); } catch { }
-            After(0.8f, () => AlignSeated(toTv));
-            After(2f, () => { AlignSeated(toTv); try { if (seatHips != Vector3.zero) mitaLook?.Activation(kind != LoungeKind.Rest); } catch { } });
+            After(0.12f, () => AlignSeated(toTv));
+            After(2f, () => { AlignSeated(toTv, 25f); try { if (seatHips != Vector3.zero) mitaLook?.Activation(kind != LoungeKind.Rest); } catch { } });
             if (kind == LoungeKind.Read && loungeBook == null) loungeBook = MakeBook();
             Plugin.Log.LogInfo($"[lounge] {kind}: she sits at {mitaFloor} ({clip?.name})");
         }
 
-        void AlignSeated(Vector3 want)
+        void AlignSeated(Vector3 want, float least = 6f)
         {
-            if (!posed || seatHips == Vector3.zero || !FaceFrame(out _, out var fwd, out _)) { Plugin.Log.LogInfo($"[lounge] align: posed {posed} seat {seatHips != Vector3.zero} (no face frame)"); return; }
+            // (the scene may have turned her this very frame, which KeepPose takes back before she is drawn: measured in
+            // between, Kind Mita was "corrected" by 62 degrees and sat sideways with a leg in the cushion)
+            if (posed && mitaBody != null) mitaBody.rotation = poseRot;
+            if (!posed || seatHips == Vector3.zero || !FaceFrame(out _, out _, out _)) { Plugin.Log.LogInfo($"[lounge] align: posed {posed} seat {seatHips != Vector3.zero} (no face frame)"); return; }
             var hipsFwd = poseHips != null ? poseHips.forward : Vector3.zero;
+            var fwd = BodyFront;   // (not where she has turned her head to look at you)
             fwd.y = 0;
             if (fwd.sqrMagnitude < 0.01f) { Plugin.Log.LogInfo("[lounge] align: her face points straight down"); return; }
             float a = Vector3.SignedAngle(fwd.normalized, want, Vector3.up);
             Plugin.Log.LogInfo($"[lounge] align: face {fwd.normalized} want {want} -> {a:0}° (hips fwd {hipsFwd}, body fwd {mitaBody.forward})");
-            if (Mathf.Abs(a) < 6f) return;
+            if (Mathf.Abs(a) < least) return;
             poseRot = Quaternion.Euler(0f, a, 0f) * poseRot;
             Plugin.Log.LogInfo($"[lounge] turned her {a:0}° to face the TV");
         }

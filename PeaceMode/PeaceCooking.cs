@@ -277,7 +277,7 @@ namespace MiSidePeaceMode
         {
             if (!cooking || carrotDone || cookingAct == null) return;
             bool cutting = pm != null && pm.animationRun && carrotInteractive != null && pm.animationPosition == carrotInteractive.transform;
-            if (cutting) { carrotStarted = true; notCuttingSince = -1f; }
+            if (cutting) { carrotStarted = true; notCuttingSince = -1f; KnifeInHand(); }
             if (!carrotStarted) return;
             bool gone = cutCarrot == null;
             bool allFell = !gone && cutCarrot.partsCarrot != null && cutCarrot.indexCarrotFall >= cutCarrot.partsCarrot.Length;
@@ -292,6 +292,23 @@ namespace MiSidePeaceMode
             if (cutting) { try { if (anim != null) anim.AnimationPlay(); else pm.AnimationStopFull(); } catch { try { pm.AnimationStopFull(); } catch { } } }
             OnCarrotCut();
         }
+
+        // the knife and the carrot come into your hands by the sit-down clip's own events: the second time in a day those did
+        // not fire, and you cut the carrot with empty hands
+        void KnifeInHand()
+        {
+            if (cutCarrot == null || !cutCarrot.play) { knifeSince = -1f; return; }
+            if (knifeSince < 0f) { knifeSince = Time.time; knifeTried = false; }
+            if (knifeTried || Time.time - knifeSince < 0.3f) return;
+            knifeTried = true;
+            var knife = cutCarrot.audioCut != null ? cutCarrot.audioCut.transform : null;
+            if (knife == null || knife.IsChildOf(pm.transform)) return;
+            var ev = carrotInteractive.GetComponent<ObjectAnimationPlayer>()?.eventsPlayer;
+            Plugin.Log.LogInfo($"[cook] nothing in your hands: {(ev != null ? ev.Count : 0)} pick-ups by hand");
+            for (int i = 0; ev != null && i < ev.Count; i++) try { ev[i]?.Invoke(); } catch (Exception e) { Plugin.Log.LogWarning("[cook] pick-up: " + e.Message); }
+        }
+        float knifeSince = -1f;
+        bool knifeTried;
 
         void OnCarrotCut()
         {
@@ -313,8 +330,32 @@ namespace MiSidePeaceMode
         {
             if (!cooking) return;
             cooking = false;
+            LayDownKnife();
             ClearCookingProps();
             if (posed && mitaBody != null && pm != null) ReleasePose(mitaBody.position, pm.transform.position);
+        }
+
+        // stopped in the middle of the carrot (you asked her to come along, say): the cutting ends too, and what was in your
+        // hands goes - you walked about the house with the carrot and the knife held out before you
+        void LayDownKnife()
+        {
+            if (pm == null || cookingAct == null) return;
+            try
+            {
+                if (!pm.animationRun || pm.animationPosition == null || !pm.animationPosition.IsChildOf(cookingAct.transform)) return;
+                pm.AnimationStopFull();
+                Plugin.Log.LogInfo("[cook] stopped while cutting");
+                StandYourBody();
+                After(0.15f, AimAtMita);   // (you were left looking at the floor)
+                foreach (var t in pm.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t == null || !t.gameObject.activeSelf || !(t.name.Contains("Carrot") || t.name.Contains("Knife"))) continue;
+                    Plugin.Log.LogInfo("[cook] out of your hand: " + t.name);
+                    t.gameObject.SetActive(false); Destroy(t.gameObject);
+                    
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[cook] stop: " + e.Message); }
         }
 
         void ClearCookingProps()

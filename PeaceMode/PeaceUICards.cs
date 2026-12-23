@@ -110,7 +110,8 @@ namespace MiSidePeaceMode
             var t = PeaceSkin.Label(rt, "Text", font(), 24, gold ? PeaceSkin.Gold : PeaceSkin.Pink, TextAnchor.MiddleCenter, true);
             PeaceSkin.Fill(t.rectTransform, 18, 0, 18, 0);
             t.text = Loc.Display(text);
-            float w = Mathf.Clamp(PeaceSkin.Width(t, text) + 44f, 120f, 900f);
+            float w = Mathf.Clamp(PeaceSkin.Width(t, t.text) + 44f, 120f, 900f);
+            PeaceSkin.Fit(t, w - 36f, 16);
             PeaceSkin.At(rt, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-32, -166), new Vector2(w, 46));
             live.Add((rt.gameObject, cg, Time.unscaledTime));
             PeaceSfx.Play(PeaceSfx.Pop, 0.22f, gold ? 1.12f : 1f);
@@ -123,8 +124,9 @@ namespace MiSidePeaceMode
             {
                 var (go, cg, born) = live[i];
                 float age = Time.unscaledTime - born;
-                if (go == null || age > 2.6f) { if (go != null) UnityEngine.Object.Destroy(go); live.RemoveAt(i); continue; }
-                cg.alpha = age < 0.2f ? age / 0.2f : age > 2.1f ? (2.6f - age) / 0.5f : 1f;
+                float life = 2.6f + Mathf.Max(0, go != null ? go.name.Length - 24 : 0) * 0.045f;   // (a long note: time to read it)
+                if (go == null || age > life) { if (go != null) UnityEngine.Object.Destroy(go); live.RemoveAt(i); continue; }
+                cg.alpha = age < 0.2f ? age / 0.2f : age > life - 0.5f ? (life - age) / 0.5f : 1f;
                 go.transform.localScale = Vector3.one * (age < 0.32f ? 0.86f + 0.14f * PeaceFx.Back(age / 0.32f) : 1f);
                 // the newest at the top, older ones pushed down
                 int order = live.Count - 1 - i;
@@ -175,10 +177,11 @@ namespace MiSidePeaceMode
             var tt = PeaceSkin.Label(band.transform, "Title", f, 34, Color.white, TextAnchor.MiddleLeft, true);
             PeaceSkin.Fill(tt.rectTransform, 30, 0, 30, 0);
             tt.text = Loc.Display(title);
+            PeaceSkin.Fit(tt, size.x - 60f, 22);
             var b = PeaceSkin.Rect(rt, "Content");
             PeaceSkin.Fill(b, 30, 64, 30, 96);
             body = b;
-            var foot = PeaceSkin.Label(rt, "Footer", f, 20, new Color(1, 1, 1, 0.55f), TextAnchor.MiddleCenter);
+            var foot = PeaceSkin.Label(rt, "Footer", f, 22, new Color(1, 1, 1, 0.82f), TextAnchor.MiddleCenter);
             PeaceSkin.At(foot.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(size.x - 60, 36));
             foot.name = "FooterText";
             openT = 0f;
@@ -287,7 +290,9 @@ namespace MiSidePeaceMode
         {
             pic = null;
             var f = font();
-            float rowH = 46f;
+            // (many records: the rows close up, so the last ones stay on the card)
+            float rowH = Mathf.Clamp((PeaceSkin.ScreenH - 80f - 76f - 64f - 96f) / Mathf.Max(1, list.Count), 30f, 46f);
+            int size = rowH < 38f ? 20 : 24;
             float h = 76 + 64 + 96 + Mathf.Max(1, list.Count) * rowH;
             Frame(title, new Vector2(760, Mathf.Min(PeaceSkin.ScreenH - 80f, h)), out var body);
             for (int i = 0; i < list.Count; i++)
@@ -299,12 +304,16 @@ namespace MiSidePeaceMode
                 rowFx.Add((rcg, rt));
                 rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.pivot = new Vector2(0.5f, 1);
                 rt.anchoredPosition = new Vector2(0, -i * rowH); rt.sizeDelta = new Vector2(0, rowH - 4);
-                var l = PeaceSkin.Label(row.transform, "L", f, 24, new Color(1, 1, 1, 0.85f), TextAnchor.MiddleLeft);
+                var l = PeaceSkin.Label(row.transform, "L", f, size, new Color(1, 1, 1, 0.85f), TextAnchor.MiddleLeft);
                 PeaceSkin.Fill(l.rectTransform, 16, 0, 16, 0);
                 l.text = Loc.Display(list[i].label);
-                var v = PeaceSkin.Label(row.transform, "V", f, 24, PeaceSkin.Pink, TextAnchor.MiddleRight, true);
+                var v = PeaceSkin.Label(row.transform, "V", f, size, PeaceSkin.Pink, TextAnchor.MiddleRight, true);
                 PeaceSkin.Fill(v.rectTransform, 16, 0, 16, 0);
                 v.text = Loc.Display(list[i].value);
+                const float room = 760f - 60f - 32f;
+                float lw = PeaceSkin.Width(l, l.text);
+                float vw = PeaceSkin.Fit(v, Mathf.Max(room * 0.5f, room - lw - 20f), 15);
+                PeaceSkin.Fit(l, room - vw - 20f, 15);
             }
             SetFooter(footer);
         }

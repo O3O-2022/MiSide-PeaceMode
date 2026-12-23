@@ -197,7 +197,8 @@ namespace MiSidePeaceMode
             Did("song");
             // the house music steps back while she sings
             musicHush = true;
-            Play(Personas.Moments(Pn.Id).Song, () => { musicHush = false; AddAff(2); CheckMilestones(); });
+            NextGesture("@sing"); nextTalkGesture = Time.time + 30f;   // (swaying to it, nothing else over that)
+            Play(Personas.Moments(Pn.Id).Song, () => { musicHush = false; if (motion != null && motion.Name == "@sing") EndMotion(); AddAff(2); CheckMilestones(); });
         }
 
         void DoHeart()

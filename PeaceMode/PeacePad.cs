@@ -172,6 +172,8 @@ namespace MiSidePeaceMode
             if (!ui.PanelOpen) return false;
             int step = PeacePad.MenuStep();
             if (step != 0) { ui.PanelMove(step); return true; }
+            if (PeacePad.Pressed(PeacePad.Left)) { PanelStep(-1); return true; }
+            if (PeacePad.Pressed(PeacePad.Right)) { PanelStep(+1); return true; }
             if (PeacePad.Pressed(PeacePad.A)) { ui.PanelPickSelected(); return true; }
             if (PeacePad.Pressed(PeacePad.B)) { ui.PanelBack(); return true; }
             return false;

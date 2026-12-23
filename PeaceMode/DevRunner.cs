@@ -123,6 +123,21 @@ namespace MiSidePeaceMode
             Plugin.Log.LogInfo($"[dev] recording {prefix}: {recLeft} frames at {fps} fps");
         }
 
+        AudioSource songSrc;
+        BinaryWriter songOut;
+        float songNext;
+        Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float> songBuf;
+
+        void TickSong()
+        {
+            if (songSrc == null || songOut == null) return;
+            if (!songSrc.isPlaying) { songOut.Dispose(); songOut = null; Destroy(songSrc); songSrc = null; Plugin.Log.LogInfo("[dev] songgrab done"); return; }
+            if (Time.realtimeSinceStartup < songNext) return;
+            songNext = Time.realtimeSinceStartup + 0.05f;
+            songOut.Write(songSrc.timeSamples);
+            for (int ch = 0; ch < 2; ch++) { songSrc.GetOutputData(songBuf, ch); foreach (var v in songBuf) songOut.Write(v); }
+        }
+
         void RecordFrame()
         {
             AvRecorder.Stage("game");
@@ -193,7 +208,7 @@ namespace MiSidePeaceMode
         string camframePrefix; int camframeLeft, camframeIndex; float camframeInterval, camframeNext;
         readonly List<(Canvas c, RenderMode mode, Camera cam, float dist)> camshotCanvases = new List<(Canvas, RenderMode, Camera, float)>();
 
-        static List<Camera> ScreenCameras()
+        public static List<Camera> ScreenCameras()
         {
             var list = new List<Camera>();
             foreach (var c in UnityEngine.Object.FindObjectsOfType<Camera>()) if (c != null && c.isActiveAndEnabled && c.targetTexture == null) list.Add(c);
@@ -337,10 +352,23 @@ namespace MiSidePeaceMode
             pm.rotY = -Mathf.Atan2(h, flat.magnitude) * Mathf.Rad2Deg;
         }
 
+        // Frames are taken at the end of the frame, when all of it is posed and skinned. (From LateUpdate, before ours had
+        // run, her mesh was last frame's hung on this frame's plain hips: the hips stood still and the feet slid under her.)
+        bool recLoop;
+        System.Collections.IEnumerator RecordLoop()
+        {
+            var wait = new WaitForEndOfFrame();
+            while (true)
+            {
+                yield return wait;
+                if (recLeft > 0) { try { RecordFrame(); } catch (Exception e) { Plugin.Log.LogError("[dev] record: " + e); try { EndRecording(); } catch (Exception e2) { recLeft = 0; Time.captureFramerate = 0; Plugin.Log.LogError("[dev] record end: " + e2.Message); } } }
+            }
+        }
+
         void LateUpdate()
         {
             KeepStageView();
-            if (recLeft > 0) { try { RecordFrame(); } catch (Exception e) { Plugin.Log.LogError("[dev] record: " + e); try { EndRecording(); } catch (Exception e2) { recLeft = 0; Time.captureFramerate = 0; Plugin.Log.LogError("[dev] record end: " + e2.Message); } } }
+            if (!recLoop) { recLoop = true; BepInEx.Unity.IL2CPP.Utils.MonoBehaviourExtensions.StartCoroutine(this, RecordLoop()); }
             if (camshotPath == null && camframeLeft > 0 && Time.realtimeSinceStartup >= camframeNext)
             {
                 camshotPath = Path.Combine(ConfigDir, "frames", $"{camframePrefix}_{camframeIndex:000}.png");
@@ -423,6 +451,7 @@ namespace MiSidePeaceMode
 
         void Update()
         {
+            TickSong();
             OsInput.Tick();
             GameKeys.Tick();
             // run_dev.ps1 asks for a clean stop (BepInEx/config/peacemode_stop.txt) before it kills the game at its
@@ -1418,6 +1447,9 @@ namespace MiSidePeaceMode
                 case "chat": PeaceDirector.Instance?.DevChat(arg); break;   // chat <text>: say that to her (AI chat)
                 case "chatprompt": File.WriteAllText(Path.Combine(ConfigDir, "chatprompt.txt"), PeaceDirector.Instance?.DevChatPrompt() ?? "", Encoding.UTF8); break;
                 case "game": PeaceDirector.Instance?.DevGame(arg); break;   // game follow|stay|request|words|riddle|hide|found|cham
+                case "seats": PeaceDirector.Instance?.DevSeats(); break;   // seats: chairs, table, sofa and both your legs (while an audit runs)
+                case "audit": PeaceDirector.Instance?.DevAudit(arg); break;   // audit start <session> / <label> / stop: see DevAudit.cs
+                case "probe": PeaceDirector.Instance?.DevProbe(arg); break;   // probe table|hold on/off|click <name>|cookie|hands|glass [off]|seat [off]: see DevProbe.cs
                 case "gamestate": Plugin.Log.LogInfo("[dev] game: " + PeaceDirector.Instance?.DevGameState()); break;
                 case "spot": PeaceDirector.Instance?.DevSpot(arg); break;       // spot <id>: as if you clicked that thing
                 case "spots": Plugin.Log.LogInfo("[dev] spots: " + PeaceDirector.Instance?.DevSpots()); break;
@@ -1455,6 +1487,7 @@ namespace MiSidePeaceMode
                 case "album": PeaceDirector.Instance?.DevAlbum(string.IsNullOrEmpty(arg) ? 0 : int.Parse(arg)); break;   // album [turn]: open the photo album / turn its pages
                 case "records": PeaceDirector.Instance?.DevRecords(); break;
                 case "closecard": PeaceDirector.Instance?.DevCloseCard(); break;
+                case "uistep": { var st = arg.Split(' '); PeaceDirector.Instance?.DevStep(int.Parse(st[0]), int.Parse(st[1])); break; }   // uistep <row> <-1|1>: left/right on a setting
                 case "menuback": PeaceDirector.Instance?.DevMenuBack(); break;   // Esc on the open menu
                 case "toast": PeaceDirector.Instance?.DevToast(arg); break;
                 case "bones":   // bones: her animator (humanoid or not) and her skeleton, with each bone's local rotation -> bones.txt
@@ -1498,6 +1531,22 @@ namespace MiSidePeaceMode
                             catch (Exception e) { Plugin.Log.LogWarning("[dev] sfxdump " + want + ": " + e.Message); }
                             break;
                         }
+                    break;
+                }
+                case "songgrab":   // songgrab <clip name>: a compressed song (sfxdump gets only silence) played once, softly; its samples to song_<name>.bin
+                {
+                    foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<AudioClip>()))
+                    {
+                        var c = o.TryCast<AudioClip>();
+                        if (c == null || c.name != arg.Trim()) continue;
+                        songSrc = gameObject.AddComponent<AudioSource>(); songSrc.clip = c; songSrc.volume = 0.1f; songSrc.spatialBlend = 0f;
+                        songBuf = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float>(8192);
+                        songOut = new BinaryWriter(File.Create(Path.Combine(ConfigDir, "song_" + c.name.Replace(' ', '_') + ".bin")));
+                        songOut.Write(c.frequency); songOut.Write(AudioSettings.outputSampleRate);
+                        songSrc.Play();
+                        Plugin.Log.LogInfo($"[dev] songgrab {c.name}: {c.length:0.0} s, {c.loadType}, {c.frequency} Hz, out {AudioSettings.outputSampleRate} Hz");
+                        break;
+                    }
                     break;
                 }
                 case "sfx":   // sfx <clip name>[|volume]: play a UI sound (PeaceSfx)
@@ -1551,8 +1600,10 @@ namespace MiSidePeaceMode
                     if (pmx != null) Plugin.Log.LogInfo($"[dev] pad {arg}: player at {pmx.transform.position} rotX {pmx.rotX:0} rotY {pmx.rotY:0}");
                     break;
                 }
+                case "chatanswer": PeaceDirector.Instance?.DevChatAnswer(arg); break;   // chatanswer <what the model said>
                 case "chatclose": PeaceDirector.Instance?.DevChatClose(); break;
                 case "inputstate": Plugin.Log.LogInfo("[dev] input: " + PeaceDirector.Instance?.DevUiObj?.DevInputState()); break;
+                case "inputforce": PeaceUI.DevNoField = arg.Contains("field"); PeaceTyping.DevNoUnity = arg.Contains("unity"); break;
                 case "inputdeselect": PeaceDirector.Instance?.DevUiObj?.DevDeselect(); break;   // the chat ends (her memory is written)
                 case "diary": PeaceDirector.Instance?.DevDiary(arg); break;   // diary [fill|1|-1]: her diary pages (fill: a made-up week, in memory)
                 case "mood": PeaceDirector.Instance?.DevMood(float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)); break;   // mood <0..100>
@@ -1561,6 +1612,34 @@ namespace MiSidePeaceMode
                 case "emotion": PeaceDirector.Instance?.DevEmotion(arg); break;   // emotion <EmotionType name>: her face
                 case "setkey": PeaceDirector.Instance?.DevKey(arg); break;   // setkey <KeyCode>: as if pressed in Settings > 교감 키
                 case "keepawake": KeepAwake = arg != "off"; break;   // keepawake off: let the AFK console come out (for testing it)
+                case "openstage":   // openstage <distance> <x0> <z0> <x1> <z1> <room>: her on an open floor there, the camera in front of her, all of her in view
+                {
+                    var st = arg.Split(' ');
+                    float F(int i) => float.Parse(st[i], System.Globalization.CultureInfo.InvariantCulture);
+                    if (PeaceDirector.Instance == null || !PeaceDirector.Instance.DevStage(F(0), new Vector3(F(1), 0, F(2)), new Vector3(F(3), 0, F(4)), out var her, out var dir)) break;
+                    PeaceDirector.Instance.DevShowcase(her, her + dir * F(0), st[5]);
+                    var at = her + Quaternion.Euler(0, 9, 0) * dir * F(0);
+                    var ci = System.Globalization.CultureInfo.InvariantCulture;
+                    Run(string.Format(ci, "devcam {0} {1} {2} 0 0 44", at.x, 1.0f, at.z));
+                    Run(string.Format(ci, "devcam look {0} {1} {2}", her.x, 0.84f, her.z));
+                    break;
+                }
+                case "shape": { var sh = arg.Split(' '); PeaceDirector.Instance?.DevShape(sh[0] == "off" ? null : sh[0], sh.Length > 1 ? float.Parse(sh[1], System.Globalization.CultureInfo.InvariantCulture) : 100f); break; }
+                case "facelook": PeaceDirector.Instance?.DevLook(arg); break;   // facelook <Looks name|off|auto>: hold one of our faces
+                case "facesheet":   // facesheet <session>: every face the mod uses, close up, one after another
+                    { var rest2 = commands.ToArray(); commands.Clear(); foreach (var c in PeaceDirector.DevFaceSheet(arg)) commands.Enqueue(c); foreach (var c in rest2) commands.Enqueue(c); break; }
+                case "shapesheet":   // shapesheet: a close-up of her face with each of its blend shapes at full
+                {
+                    var hd = PeaceDirector.Instance?.MitaBody?.Find("Head")?.GetComponent<SkinnedMeshRenderer>();
+                    if (hd == null) break;
+                    var q = new List<string>();
+                    for (int i = 0; i < hd.sharedMesh.blendShapeCount; i++) { var n = hd.sharedMesh.GetBlendShapeName(i); q.Add($"shape {n} 100"); q.Add("wait 0.08"); q.Add($"camshot shape_{i:00}_{n.Replace(' ', '_')}.png"); q.Add($"shape {n} 0"); q.Add("wait 0.04"); }
+                    q.Add("shape off");
+                    var rest = commands.ToArray(); commands.Clear();
+                    foreach (var c in q) commands.Enqueue(c);
+                    foreach (var c in rest) commands.Enqueue(c);
+                    break;
+                }
                 case "blendshapes":   // her face's blend shapes (original Mita and her skin): index name weight
                 {
                     var body = PeaceDirector.Instance?.MitaBody;
@@ -1846,7 +1925,7 @@ namespace MiSidePeaceMode
                 case "record":
                 {
                     var sp = arg.Split(' ');
-                    RecordStart(sp[0], float.Parse(sp[1], System.Globalization.CultureInfo.InvariantCulture), sp.Length > 2 ? int.Parse(sp[2]) : 30);
+                    RecordStart(sp[0], float.Parse(sp[1], System.Globalization.CultureInfo.InvariantCulture), sp.Length > 2 ? int.Parse(sp[2]) : 30, sp.Length > 3 ? int.Parse(sp[3]) : 1280, sp.Length > 4 ? int.Parse(sp[4]) : 720);
                     break;
                 }
                 case "recidle":   // recidle <prefix> [max s] [fps]: frames until she is idle again or a menu is up (inspection)

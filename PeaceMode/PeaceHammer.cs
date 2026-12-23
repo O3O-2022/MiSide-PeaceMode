@@ -1,3 +1,4 @@
+using Il2CppInterop.Runtime.Attributes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -234,6 +235,32 @@ namespace MiSidePeaceMode
             return true;
         }
 
+        // ---- your chair ----
+        // The story's sit put you half a metre beside the nearest chair of this kitchen, and the game's own poses 0.3 m: in
+        // the air at the corner of the table. The sit comes over to where the game has you, and that chair goes under it.
+        Transform hammerYourChair;
+        Vector3 hammerYourChairAt;
+        void SeatYou(Transform sitAnchor)
+        {
+            var kitchen = hammerChairOurs != null ? hammerChairOurs.parent : null;
+            if (kitchen == null) return;
+            var place = sitAnchor.position + new Vector3(-0.35f, 0f, 0.22f);   // (your hips in the game's poses)
+            float best = 1.2f;
+            hammerYourChair = null;
+            for (int i = 0; i < kitchen.childCount; i++)
+            {
+                var c = kitchen.GetChild(i);
+                if (!c.name.StartsWith("Kitchen Chair") || c == hammerChairOurs) continue;
+                var d = c.position - place; d.y = 0;
+                if (d.magnitude < best) { best = d.magnitude; hammerYourChair = c; }
+            }
+            if (hammerYourChair == null) return;
+            hammerYourChairAt = hammerYourChair.position;
+            hammerYourChair.position = new Vector3(place.x, hammerYourChairAt.y, place.z);
+            sitAnchor.position += new Vector3(-0.26f, 0f, -0.09f);
+            Plugin.Log.LogInfo($"[hammer] your chair {hammerYourChair.name} from {hammerYourChairAt} to {hammerYourChair.position}");
+        }
+
         // ---- the game ----
 
         void StartHammer()
@@ -244,7 +271,9 @@ namespace MiSidePeaceMode
             EndRoutine();
             StopFollow(false);
             hammerStage = 1;
+            hammerSitAsked = false;
             hammerToyShowAt = Time.time + 9f;   // (she sits down a few seconds after the fade)
+            hammerToyFarSince = -1f;
             hammerToyBadSince = -1f;
             fadeTarget = 1f;
             afterFade = () =>
@@ -263,6 +292,7 @@ namespace MiSidePeaceMode
                 if (pm != null && seat != null) MovePlayer(pm.transform.position, seat.position);
                 // (your sit is played from its anchor, which came over turned away from her: it faces her seat now)
                 var sitAnchor = HammerFind("AnimationPlayer Sit");
+                if (sitAnchor != null && seat != null) SeatYou(sitAnchor);
                 if (sitAnchor != null && seat != null)
                 {
                     var to = seat.position - sitAnchor.position; to.y = 0;
@@ -273,30 +303,85 @@ namespace MiSidePeaceMode
                 try { HammerFind("AnimationPlayer Sit")?.GetComponent<ObjectAnimationPlayer>()?.AnimationPlay(); } catch (Exception e) { Plugin.Log.LogWarning("[hammer] sit: " + e.Message); }
                 try { HammerFind("AnimationMita Sit")?.GetComponent<Time_Events>()?.YieldRestart(); } catch (Exception e) { Plugin.Log.LogWarning("[hammer] her sit: " + e.Message); }
                 fadeTarget = 0f;
-                // (her sit clip carries her hips off her feet's spot, the way the dance clips do: once she's down, her
-                // hips go over the chair she pulled out)
-                // (watched, not timed: her sit sometimes starts late - on a slow PC she was still standing at 4 s, the shift
-                // was worked out from her standing hips, and then the sit put her down behind the chair, in the air)
-                After(2f, () => SeatHammerHips(Time.time + 25f));
+                hammerSeatLogged = false;
+                // (the sit turns you on past her: all through her explaining you looked at the fridge, 45 degrees off her)
+                After(2.5f, () => { if (hammerStage == 1) { hammerView = true; StageView(() => HeadPoint + Vector3.down * 0.15f); } });
                 After(4.5f, HammerIntro);
             };
         }
 
-        void SeatHammerHips(float until)
+        // "Next clips" wait in line, and what her roaming's stop asks for (its closing clip, her standing idle) was in it before her
+        // sit: she sat down 7 s late, or shot up from her chair in the middle of the talk. Until she sits nothing else is
+        // taken, and the sit is cut to straight away (the screen is dark).
+        bool hammerSitAsked;
+        public bool HammerTakesClip(Animator_FunctionsOverride who, AnimationClip clip)
         {
-            if (hammerStage != 1 || !posed || poseHips == null || hammerChairOurs == null) return;
-            // (her hips at about 0.5 m once she sits; standing they are near 1 m)
-            if (poseHips.position.y - posePos.y > 0.75f)
+            if (hammerStage != 1 || hammerSitAsked || who == null || mitaAnim == null || who.Pointer != mitaAnim.Pointer) return false;
+            if (clip.name == "Mita TakeHumerAndSit")
             {
-                if (Time.time < until) After(0.25f, () => SeatHammerHips(until));
-                else Plugin.Log.LogWarning($"[hammer] she never sat down (hips {poseHips.position}): left where she is");
-                return;
+                hammerSitAsked = true;
+                CutToSit(clip, Time.time + 1.2f);
             }
-            var d = hammerChairOurs.position - poseHips.position; d.y = 0;
-            Plugin.Log.LogInfo($"[hammer] her hips {poseHips.position}, the chair {hammerChairOurs.position}: {d.magnitude:0.00} m apart");
-            if (d.magnitude > 0.08f && d.magnitude < 1.2f) posePos += d;
+            Plugin.Log.LogInfo($"[hammer] {clip.name} asked for before she sits: {(hammerSitAsked ? "cut to" : "refused")}");
+            return true;
         }
 
+        // cut to, and looked after for a second: a clip that had been on its way
+        // in (her roaming's closing one, 8 s long) took over from it
+        [HideFromIl2Cpp] void CutToSit(AnimationClip clip, float until)
+        {
+            void Cut()
+            {
+                mitaAnim.ResetOrder();
+                mitaAnim.AnimationClipSimple(clip);
+            }
+            void Watch()
+            {
+                if (hammerStage != 1 || Time.time > until || mitaAnim == null) return;
+                try
+                {
+                    var an = mitaBody != null ? mitaBody.GetComponent<Animator>() : null;
+                    string other = null;
+                    if (an != null)
+                    {
+                        if (an.IsInTransition(0)) { foreach (var ci in an.GetNextAnimatorClipInfo(0)) if (ci.clip != null && ci.clip.name != clip.name) other = ci.clip.name; }
+                        else foreach (var ci in an.GetCurrentAnimatorClipInfo(0)) if (ci.clip != null && ci.clip.name != clip.name) other = ci.clip.name;
+                    }
+                    if (other != null) { Plugin.Log.LogInfo($"[hammer] {other} came in over her sit: cut back"); Cut(); }
+                }
+                catch (Exception e) { Plugin.Log.LogWarning("[hammer] sit watch: " + e.Message); return; }
+                After(0.1f, Watch);
+            }
+            Cut();
+            After(0.1f, Watch);
+        }
+
+        // Her sit clip carries her hips off her feet's spot, and every clip after it (idle, the button) a little elsewhere:
+        // while she sits, her hips stay over the chair she pulled out (called every frame from KeepPose). Set once, half way
+        // down, she ended up 0.2 m beside it. Standing (the bop, getting up) she is left alone: her hips' height tells.
+        bool hammerSeatLogged;
+        void KeepOnHammerChair()
+        {
+            if (hammerStage < 1 || hammerStage > 3 || !posed || poseHips == null || hammerChairOurs == null) return;
+            float down = Mathf.InverseLerp(0.92f, 0.66f, poseHips.position.y - posePos.y);
+            if (down <= 0f) return;
+            var d = hammerChairOurs.position - poseHips.position; d.y = 0;
+            const float free = 0.03f;   // (she may lean a little)
+            float off = d.magnitude;
+            if (off > free && off < 1.6f)
+            {
+                var step = d * ((off - free) / off) * (1f - Mathf.Exp(-Time.deltaTime * 8f * down));
+                posePos += step;
+                mitaBody.position += step;
+            }
+            if (!hammerSeatLogged && down >= 1f && off < 0.06f)
+            {
+                hammerSeatLogged = true;
+                Plugin.Log.LogInfo($"[hammer] she sits: hips {poseHips.position}, the chair {hammerChairOurs.position}, {off:0.00} m apart");
+            }
+        }
+
+        bool hammerView;   // (your eyes held on her until the game takes over)
         void HammerIntro()
         {
             if (hammerStage != 1) return;
@@ -340,6 +425,7 @@ namespace MiSidePeaceMode
 
         void TickHammer()
         {
+            if (hammerView && hammerStage != 1) { hammerView = false; StageView(null); }
             if (hammerStage == 0 || hammerNow == null) return;
             KeepHammerToy();
             // (the game switches a cue on and waits while it stays on - the story's lines playing: off once ours are said)
@@ -419,6 +505,21 @@ namespace MiSidePeaceMode
             });
         }
 
+        float hammerToyFarSince = -1f;
+
+        // on its place on the table at once
+        void PutToyDown()
+        {
+            var rest = HammerFind("HammerToy Table");
+            if (rest == null || hammerToy == null) return;
+            var was = hammerToy.position;
+            try { var m = hammerToy.GetComponent<Transform_Magnet>(); if (m != null) m.active = false; } catch { }
+            hammerToy.SetParent(rest, false);
+            hammerToy.localPosition = Vector3.zero;
+            hammerToy.localRotation = Quaternion.identity;
+            Plugin.Log.LogInfo($"[hammer] toy was at {was}: on the table");
+        }
+
         void KeepHammerToy()
         {
             if (hammerToy == null) { hammerToy = HammerFind("HammerToy"); if (hammerToy == null) return; }
@@ -432,6 +533,13 @@ namespace MiSidePeaceMode
             bool held = ToyHeldByYou() || ToyHeldByHer();
             bool inGame = hammerToy.parent != null && hammerToy.IsChildOf(hammerNow.transform);
             bool far = table != null && (hammerToy.position - table.position).magnitude > 2.6f;
+            // (it comes over from its old scene far outside the house: straight onto the table, not after 3 s of being gone)
+            if (far && !held)
+            {
+                if (hammerToyFarSince < 0f) hammerToyFarSince = Time.time;
+                else if (Time.time - hammerToyFarSince > 0.15f) { hammerToyFarSince = -1f; PutToyDown(); return; }
+            }
+            else hammerToyFarSince = -1f;
             bool bad = !hammerToy.gameObject.activeInHierarchy || (!held && !inGame) || far;
             if (!bad) { hammerToyBadSince = -1f; return; }
             if (hammerToyBadSince < 0f) { hammerToyBadSince = Time.time; return; }
@@ -496,6 +604,8 @@ namespace MiSidePeaceMode
             RestoreAmbient();
             if (hammerChairOurs != null) hammerChairOurs.position = hammerChairAt;
             hammerChairOurs = null;
+            if (hammerYourChair != null) hammerYourChair.position = hammerYourChairAt;
+            hammerYourChair = null;
             if (posed && mitaBody != null && pm != null)
             {
                 var at = mitaBody.position;

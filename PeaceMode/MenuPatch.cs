@@ -19,6 +19,7 @@ namespace MiSidePeaceMode
         static GameObject page;
         static MenuNextLocation peaceNav;
         static float openCheckAt = -1f;
+        static int openTries;
 
         const string DefaultDescription = "미타마다 날짜와 호감도가 따로 저장돼요.";
 
@@ -40,10 +41,15 @@ namespace MiSidePeaceMode
             try { OverlayGuard.Tick(false); } catch (Exception e) { Plugin.Log.LogError("[peace] overlay guard: " + e); }
             if (openCheckAt < 0 || Time.unscaledTime < openCheckAt) return;
             openCheckAt = -1f;
+            Plugin.Log.LogInfo($"[peace] peace button clicked: page {(page == null ? "gone" : page.activeInHierarchy ? "open" : "not open")}, {PersonaButtons.Count} Mitas, language {Loc.Lang}");
             if (page != null && !page.activeInHierarchy && CurrentMenu != null)
             {
                 Plugin.Log.LogInfo("[peace] peace page did not open by itself, navigating");
                 try { CurrentMenu.OpenNextLocation(page); } catch (Exception e) { Plugin.Log.LogWarning("[peace] navigate failed: " + e.Message); }
+                Plugin.Log.LogInfo($"[peace] peace page after navigating: {(page.activeInHierarchy ? "open" : $"still not open (page {page.activeSelf}, its parent {(page.transform.parent != null && page.transform.parent.gameObject.activeInHierarchy)})")}");
+                // (clicked while the menu was still coming in, that did nothing, and it was never tried again: reported as
+                // "the button does not bring up the Mitas")
+                if (!page.activeInHierarchy && ++openTries < 8) openCheckAt = Time.unscaledTime + 0.7f;
             }
         }
 
@@ -76,14 +82,16 @@ namespace MiSidePeaceMode
 
             if (loc == null || !BuildPage(menu, loc.gameObject))
             {
+                Plugin.Log.LogWarning($"[peace] no page for the Mitas (page {(loc != null)}): the button starts the first one");
                 // fallback: no page to fill, start with the original Mita right away
                 if (peaceNav != null) peaceNav.nextLocation = null;
                 click?.eventClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(new Action(() => PeaceMode.Launch(menuRef, Personas.Default))));
                 return;
             }
             page = loc.gameObject;
+            Plugin.Log.LogInfo($"[peace] peace menu ready: button {button.name}, click {(click != null)}, navigation {(peaceNav != null)}, language {Loc.Lang}");
             if (peaceNav != null) peaceNav.nextLocation = page;
-            click?.eventClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(new Action(() => openCheckAt = Time.unscaledTime + 0.6f)));
+            click?.eventClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(new Action(() => { openTries = 0; openCheckAt = Time.unscaledTime + 0.6f; })));
         }
 
         static void NoLocalization(GameObject go)

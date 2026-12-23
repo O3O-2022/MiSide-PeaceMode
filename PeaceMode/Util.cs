@@ -3,6 +3,16 @@ using UnityEngine.SceneManagement;
 
 namespace MiSidePeaceMode
 {
+    // extra notes for dev runs (never in a release build)
+    static class DevLog
+    {
+#if DEVTOOLS
+        public static bool On => DevRunner.Active;
+#else
+        public const bool On = false;
+#endif
+    }
+
     public static class Util
     {
         // Finds a GameObject by "Root/Child/..." path, including inactive objects, across loaded scenes.

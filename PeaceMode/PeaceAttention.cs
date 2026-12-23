@@ -33,7 +33,7 @@ namespace MiSidePeaceMode
                 resumeRoamLater = false;
                 if (addonHeld) HoldAddon(false);
             }
-            if (shyNow && Time.time > shyUntil) EndShy();
+            if (shyNow && (Time.time > shyUntil || motion != null)) EndShy();   // (a gesture that begins needs her face up)
             if (Time.time < nextAttention) return;
             nextAttention = Time.time + 0.3f;
 
@@ -52,10 +52,10 @@ namespace MiSidePeaceMode
                 }
                 // you went round her: she turns to you (not while she is walking somewhere)
                 bool still = mita.nma == null || !mita.nma.enabled || mita.nma.velocity.magnitude < 0.05f;
-                var face = FaceForward; face.y = 0;
-                if (still && !following && dist > 0.6f && Time.time > nextTurn && Vector3.Angle(face, d) > 55f)
+                var face = BodyFront; face.y = 0;
+                if (still && !following && dist > 0.6f && Time.time > nextTurn && Vector3.Angle(face, d) > 42f)
                 {
-                    nextTurn = Time.time + 2.5f;
+                    nextTurn = Time.time + 1.6f;
                     try { mitaLook.RotateOnTargetExact(pm.transform); } catch { }
                 }
             }
@@ -128,7 +128,7 @@ namespace MiSidePeaceMode
         // stared at in the face: the shy face, a glance down and to the side, then her eyes come back to you
         void BeShy()
         {
-            if (!AttentionFree || shyNow) return;
+            if (!AttentionFree || shyNow || motion != null) return;
             shyNow = true;
             shyUntil = Time.time + Random.Range(2.2f, 3.2f);
             nextShy = Time.time + Random.Range(9f, 14f);
@@ -138,7 +138,7 @@ namespace MiSidePeaceMode
             var toYou = pm.mainCamera.position - HeadPoint; toYou.y = 0;
             var side = Vector3.Cross(Vector3.up, toYou.normalized) * (Random.value < 0.5f ? -1f : 1f);
             // (a glance: down and a little aside - far enough and her whole body would turn away)
-            lookAwayTarget.transform.position = HeadPoint + side * 0.55f + toYou.normalized * 1.0f + Vector3.down * 0.6f;
+            lookAwayTarget.transform.position = HeadPoint + side * 0.65f + toYou.normalized * 1.0f + Vector3.up * 0.03f;   // (any lower and her cap or fringe hid her whole face from you, who look down at her)
             try { mitaLook.LookOnObject(lookAwayTarget.transform); } catch { }
             Plugin.Log.LogInfo("[attention] shy");
         }

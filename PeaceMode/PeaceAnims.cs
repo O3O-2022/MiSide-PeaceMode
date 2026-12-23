@@ -367,6 +367,65 @@ namespace MiSidePeaceMode
                 try { if (c != null && c.isActiveAndEnabled) c.ResetCloth(); } catch (Exception e) { Plugin.Log.LogWarning("[anim] cloth reset: " + e.Message); }
         }
 
+        // Her ponytail: a quick turn threw it through her neck, and it stayed hanging out of the front of her chest (its own physics
+        // hold it there). Seen there for a moment: her hair starts again from where it belongs.
+        Transform tailRoot, tailMid, tailLow, tailChest, tailArmR, tailArmL;
+        float tailBad, nextTailFix;
+        // (the models spell them with a space at the end: "Tail 2 " - looked for without it, nothing was ever found and this never ran)
+        static Transform TailBone(Transform root, string n) => Util.FindDeep(root, n) ?? Util.FindDeep(root, n + " ");
+        bool TailThrough(Transform t, Vector3 front, Vector3 side) { var d = t.position - tailChest.position; return Vector3.Dot(d, front) > 0.05f && Mathf.Abs(Vector3.Dot(d, side)) < 0.13f; }
+        void TickTail()
+        {
+            var root = skin != null && skin.Root != null ? skin.Root.transform : mitaBody;
+            if (root == null) return;
+            if (root != tailRoot)
+            {
+                tailRoot = root; tailBad = 0f;
+                tailMid = TailBone(root, "Tail 2"); tailLow = TailBone(root, "Tail 4");
+                Plugin.Log.LogInfo($"[anim] ponytail watched: {tailMid != null && tailLow != null}");
+                tailChest = Util.FindDeep(root, "Chest"); tailArmR = Util.FindDeep(root, "Right arm"); tailArmL = Util.FindDeep(root, "Left arm");
+            }
+            if (tailMid == null || tailLow == null || tailChest == null || tailArmR == null || tailArmL == null || lying) return;
+            var side = tailArmR.position - tailArmL.position;
+            var front = Vector3.Cross(side, tailArmR.position - tailChest.position + (tailArmL.position - tailChest.position)).normalized;
+            if (Vector3.Dot(front, BodyFront) < 0f) front = -front;
+            side.Normalize();
+            tailBad = TailThrough(tailMid, front, side) || TailThrough(tailLow, front, side) ? tailBad + Time.deltaTime : 0f;
+            if (tailBad < 0.25f || Time.time < nextTailFix) return;
+            tailBad = 0f; nextTailFix = Time.time + 3f;
+            // (not in one jump: tossed back over her shoulder, see TailFlip)
+            tailFrom.Clear();
+            for (var t = TailBone(root, "Tail 1"); t != null && tailFrom.Count < 6; t = t.childCount > 0 ? t.GetChild(0) : null) tailFrom.Add((t, t.localRotation));
+            if (tailFrom.Count == 0) return;
+            tailSide = Vector3.Dot(tailLow.position - tailChest.position, side) >= 0f ? 1f : -1f;
+            tailFlipAt = Time.time; tailReset = false;
+            if (!tailHooked) { tailHooked = true; Camera.onPreCull += (Camera.CameraCallback)new Action<Camera>(TailFlip); }
+            Plugin.Log.LogInfo("[anim] her ponytail had come through to the front: tossed back");
+        }
+
+        // Just before the picture is drawn, after the hair physics have written their bones: from where the hair hung to where its
+        // physics have it now (behind her), lifted out to the side on the way so that it goes round her neck and not through it.
+        readonly List<(Transform t, Quaternion from)> tailFrom = new List<(Transform, Quaternion)>();
+        float tailFlipAt = -1f, tailSide;
+        int tailFrame;
+        bool tailReset, tailHooked;
+        const float TailFlipTime = 0.75f;
+        [HideFromIl2Cpp] void TailFlip(Camera cam)
+        {
+            if (tailFlipAt < 0f || tailFrame == Time.frameCount) return;
+            tailFrame = Time.frameCount;
+            float x = (Time.time - tailFlipAt) / TailFlipTime;
+            if (x >= 1f || tailArmR == null || tailArmL == null || tailFrom.Count == 0 || tailFrom[0].t == null) { tailFlipAt = -1f; return; }
+            float k = Mathf.SmoothStep(0f, 1f, x);
+            foreach (var (t, from) in tailFrom) if (t != null) t.localRotation = Quaternion.Slerp(from, t.localRotation, tailReset ? k : 0f);
+            var side = (tailArmR.position - tailArmL.position).normalized * tailSide;
+            var front = Vector3.Cross(side, Vector3.up).normalized;
+            float lift = 75f * Mathf.Sin(Mathf.PI * k);
+            if (Vector3.Dot(Quaternion.AngleAxis(10f, front) * Vector3.down, side) < 0f) lift = -lift;
+            tailFrom[0].t.rotation = Quaternion.AngleAxis(lift, front) * tailFrom[0].t.rotation;
+            if (!tailReset) { tailReset = true; ResetCloth(); skin?.ResetCloths(); }
+        }
+
         // ---- a tiny scheduler for staged scenes ----
         readonly List<(float at, Action a)> timers = new List<(float, Action)>();
         [HideFromIl2Cpp] void After(float seconds, Action a) => timers.Add((Time.time + seconds, a));
@@ -418,6 +477,26 @@ namespace MiSidePeaceMode
             After(0.001f, Tick);
         }
 
+        // Her idle often plays as a "next" clip (ReIdle), in the very state the next one goes into: a clip asked for then replaced
+        // the idle under the running state and showed from where that was - StartHug's last frame, her face in yours, for a tenth
+        // of a second. First over to the idle state itself, at the same moment of the same clip (nothing to see).
+        const int IdleState = 1805839548;
+        bool HomeIdle()
+        {
+            try
+            {
+                var an = mitaBody != null ? mitaBody.GetComponent<Animator>() : null;
+                if (an == null || !Idling || !an.HasState(0, IdleState)) return false;
+                var st = an.GetCurrentAnimatorStateInfo(0);
+                if (st.shortNameHash == IdleState) return false;
+                SetIdle(skin != null && !skin.OwnAnimator ? skin.IdleClip : null);
+                an.Play(IdleState, 0, Mathf.Repeat(st.normalizedTime, 1f));
+                if (DevRunner.Active) Plugin.Log.LogInfo("[anim] back in her idle state");
+                return true;
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[anim] idle state: " + e.Message); return false; }
+        }
+
         // her clip, made sure of: asked for as the next clip (it blends in), then watched. It counts as on once she has
         // been in it or blending to it for 0.3 s straight (a blend into it was sometimes cut off again a few frames later by
         // the idle HoldAddon asks for - and StartHug blends in long, so "not blending any more" never came). Not in it
@@ -461,13 +540,14 @@ namespace MiSidePeaceMode
             }
             // first let the idle HoldAddon has just asked for settle in (asked while that blend runs, ours was cut off by
             // it a few frames later): up to 0.3 s, until she is in one state, not blending
-            float w0 = Time.time;
+            float w0 = Time.time; bool homed = false;
             void Wait()
             {
                 if (still != null && !still()) return;
                 bool blending = false;
                 try { var an = mitaBody != null ? mitaBody.GetComponent<Animator>() : null; blending = an != null && an.IsInTransition(0); } catch { }
                 if (blending && Time.time - w0 < 0.3f) { After(0.001f, Wait); return; }
+                if (!homed) { homed = true; if (HomeIdle()) { After(0.001f, Wait); return; } }
                 t0 = Time.time;
                 Ask();
                 After(0.001f, Tick);
@@ -625,6 +705,9 @@ namespace MiSidePeaceMode
             var to = pm.transform.position - mp; to.y = 0;
             if (to.sqrMagnitude < 0.01f) to = Vector3.forward;
             // she stays where she is, turned to you (standing, her face is on the root's +Z: see DoWindow)
+            // (no idle asked for on the way: StartHug came in on top of it and showed its last frame - her face in yours - for a
+            // tenth of a second, then dropped out and began again)
+            gestureUntil = Mathf.Max(gestureUntil, Time.time + 0.05f);
             PoseMitaUpright(mp, to);
             uprightFront = Vector3.zero;
             // you: where the ending puts you, in front of her - on open floor: facing a wall or the counter that spot
@@ -711,12 +794,14 @@ namespace MiSidePeaceMode
             // Mila Show Place carry where their Mita stood in her own scene, or lean her into the camera - gestureprobe)
             // (2026-10: Talk 1-3 hold an arm out at nothing or hunch over pointing up: our own motions instead, see PeaceMotion;
             // 2026-11: Talk 5 too - its arm stayed out at nothing for seconds, still out when her lines had ended)
-            ["crazy"] = new[] { "Mita Start Thinks", "@explain", "@tilt", "@nod" },
-            ["kind"] = new[] { "MitaKind Pointer", "Mita Start Thinks", "@explain", "@nod" },   // (Scene 6's console pointing leaves her in a T-pose)
-            ["cap"] = new[] { "Mita Talk 4", "Mita Pointer", "@cheer", "@explain" },
-            ["mila"] = new[] { "Mila CheckBack", "Mita Talk 4", "@tilt" },
-            ["sleepy"] = new[] { "Mita Start Thinks", "@nod", "@tilt" },
-            ["short"] = new[] { "Mita Talk 4", "Mita Pointer", "@explain", "@nod" },
+            // (2026-12: Talk 4 and Pointer too - a finger out at nothing, held up to ten seconds, and a cookie in the hand; Start
+            // Thinks bent her face away under her hair: each has her own few of ours now)
+            ["crazy"] = new[] { "@tease", "@explain", "@tilt", "@think" },
+            ["kind"] = new[] { "MitaKind Pointer", "@think", "@explain", "@nod", "@moved" },   // (Scene 6's console pointing leaves her in a T-pose)
+            ["cap"] = new[] { "@cheer", "@tease", "@explain", "@laugh", "@think" },
+            ["mila"] = new[] { "Mila CheckBack", "@tilt", "@shrug", "@think" },
+            ["sleepy"] = new[] { "@yawn", "@nod", "@tilt", "@relief" },
+            ["short"] = new[] { "@explain", "@nod", "@tease", "@cheer" },
         };
 
         string forcedGesture;
@@ -732,14 +817,40 @@ namespace MiSidePeaceMode
         {
             var t = (l.text ?? "").Trim();
             if (l.emo == "shy") return Random.value < 0.5f ? "@shy" : "@lookaway";
+            // (her own feelings first, what the words begin with after)
+            if (l.emo == "surprise") return "@surprise";
+            if (l.emo == "sad") return "@sad";
+            if (l.emo == "angry") return "@angry";
+            if (l.emo == "fear") return "@scared";
+            if (l.emo == "discontent") return "@pout";
+            if (t.Contains("다행")) return "@relief";
+            if (t.Contains("고마워") || t.Contains("고맙") || t.Contains("감동")) return "@moved";
+            if (t.Contains("하하") || t.Contains("히히") || t.Contains("헤헤") || t.Contains("푸흡") || t.Contains("ㅋㅋ")) return "@laugh";
+            if (t.Contains("하암") || t.Contains("졸려") || t.Contains("졸리")) return "@yawn";
+            if (t.StartsWith("음") || t.StartsWith("흠") || t.StartsWith("글쎄")) return "@think";
+            if (t.Contains("모르겠")) return "@shrug";
+            if (l.emo == "smiletonque") return Random.value < 0.5f ? "@tease" : "@cheer";
             if (t.StartsWith("아니") || t.StartsWith("싫어") || t.StartsWith("안 돼")) return "@shake";
             if (t.StartsWith("네") || t.StartsWith("응") || t.StartsWith("좋아요") || t.StartsWith("맞아요") || t.StartsWith("그래요") || t.StartsWith("물론")) return "@nod";
             if (t.EndsWith("?")) return "@tilt";
             return null;
         }
 
+        // how glad she is with this line, 1 (likes it) to 4 (jumps for joy): jumping about was far too much for plain talk
+        int cheerLevel = 2;
+        static readonly string[] JoyWords = { "야호", "만세", "우와", "와아", "신난", "신나", "최고", "이겼", "해냈", "대박" };
+        [HideFromIl2Cpp] int CheerLevel(Line l)
+        {
+            var t = l.text ?? "";
+            bool joy = false; foreach (var w in JoyWords) if (t.Contains(w)) joy = true;
+            int n = 1 + (t.Contains("!") ? 1 : 0) + (joy ? 1 : 0) + (joy && Mood > 70f ? 1 : 0);
+            if (Pn.Id == "sleepy" || Pn.Id == "mila") n--;   // (the quiet ones)
+            return Mathf.Clamp(n, 1, 4);
+        }
+
         [HideFromIl2Cpp] string TakeGesture(Line l)
         {
+            cheerLevel = CheerLevel(l);
             if (forcedGesture != null) { var f = forcedGesture; forcedGesture = null; return f; }
             if ((posed && !showcasing) || Time.time < nextTalkGesture || !TalkGestures.TryGetValue(Pn.Id, out var set)) return null;
             // (Mila Menace is gone: its first frame stands her elsewhere - a one-frame lurch sideways as it began)
@@ -752,12 +863,26 @@ namespace MiSidePeaceMode
             return pick[0] == '@' || Clip(pick) != null ? pick : null;
         }
 
+        // the story's clips switch props on by their events (Pointer holds out a cookie): not with a gesture of ours, where
+        // nothing puts them away again - she still had it in her hand while she hugged you
+        float gestureProps;
+        void TickGestureProps()
+        {
+            if (Time.time > gestureProps || eating) return;
+            foreach (var n in new[] { "Cookie", "Juice", "Lolipop" })
+            {
+                var t = MotionBone(n);
+                if (t != null && t.gameObject.activeSelf && t.GetComponent<Renderer>() != null) t.gameObject.SetActive(false);
+            }
+        }
+
         // a gesture on her lines; one that loops is ended after one round (back to her idle)
         void PlayGestureClip(AnimationClip c)
         {
             EndMotion();   // (one of ours would fight it)
             try { mitaAnim.AnimationClipSimpleNext(c); } catch { return; }
             Plugin.Log.LogInfo($"[anim] gesture {c.name}");
+            gestureProps = Time.time + Mathf.Min(c.length, 8f) + 0.5f;
             gestureUntil = Time.time + Mathf.Min(c.length, 8f);
             StartPlant();
             int token = ++gestureToken;

@@ -35,6 +35,16 @@ namespace MiSidePeaceMode
             return d == null || !d.MutesAnimEvent(__instance, x);
         }
 
+        // the TV game's sit-down stays on the roaming addon's to-do and comes again after the game, while she talks, cooks or
+        // walks: only a game that is on may sit her down
+        [HarmonyPatch(typeof(Animator_FunctionsOverride), nameof(Animator_FunctionsOverride.AnimationClipSimpleNext)), HarmonyPrefix]
+        static bool MitaNextClip(Animator_FunctionsOverride __instance, AnimationClip __0)
+        {
+            var d = PeaceDirector.Instance;
+            if (d == null || __0 == null) return true;
+            return !d.RefusesClip(__instance, __0.name) && !d.HammerTakesClip(__instance, __0);
+        }
+
         // what ends the card game: the story's game stops itself after a few rounds (reported as cut off after the second turn)
         [HarmonyPatch(typeof(Location4TableCardGame), nameof(Location4TableCardGame.StopGame)), HarmonyPrefix]
         static void CardGameStops(Location4TableCardGame __instance)
@@ -44,6 +54,14 @@ namespace MiSidePeaceMode
         }
 
         // a photo taken in the game's photo mode (her "my pose was great, right?" is only for a photo really taken)
+        // (the TV console is played more than once here: see KeepConsole)
+        [HarmonyPatch(typeof(GameObject_Destroy), nameof(GameObject_Destroy.destroy)), HarmonyPrefix]
+        static bool KeepConsole(GameObject_Destroy __instance)
+        {
+            if (!PeaceMode.Active || PeaceDirector.Instance == null || __instance == null) return true;
+            return !PeaceDirector.Instance.KeepsAlive(__instance.gameObject);
+        }
+
         [HarmonyPatch(typeof(PhotoModeMain), nameof(PhotoModeMain.Screenshot)), HarmonyPostfix]
         static void PhotoTaken()
         {
@@ -194,6 +212,16 @@ namespace MiSidePeaceMode
                 Plugin.Log.LogInfo($"[peace] mita line template {srcMita?.name} speaker={(md.speaker != null ? md.speaker.name : "-")} sounds={(md.sounds != null ? md.sounds.name : "-")}");
             }
 
+            // The card game switches her off while the table's own Mita plays. Coming back her animator started over from nothing
+            // while the game's script went on from where it had been: the clips asked for after that never played (at the TV
+            // she just stood there and the screen stayed black).
+            try
+            {
+                var keep = mitaBody != null ? mitaBody.GetComponent<Animator>() : null;
+                if (keep != null) keep.keepAnimatorControllerStateOnDisable = true;
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[peace] animator keep: " + e.Message); }
+
             var cardsT = Util.FindDeepAll("Interactive Cards >>");
             var frame = cardsT != null ? cardsT.Find("Canvas/FrameInfo") : null;
             ui = new PeaceUI(frame != null ? frame.gameObject : null);
@@ -293,6 +321,9 @@ namespace MiSidePeaceMode
 
         void ApplySkin(string path)
         {
+            // (her glasses are on the head you see, which may be about to go: put on again on the new one)
+            bool glasses = GlassesWorn;
+            TakeGlassesOff();
             skin?.Remove();
             skin = null;
             clothOriginal.Clear();
@@ -306,6 +337,7 @@ namespace MiSidePeaceMode
             SetIdle(skin != null && !skin.OwnAnimator ? skin.IdleClip : null);
             RefreshOutline();
             ColorAsSaved();
+            if (glasses && Pn.Id != "mila" && Pn.Id != "chibi") PutGlassesOn();
         }
 
         // each Mita stands the way she does in the character gallery: swap the idle clip of the original Mita's animator
@@ -366,6 +398,9 @@ namespace MiSidePeaceMode
             while (true)
             {
                 yield return wait;
+#if DEVTOOLS
+                try { ProbeFrame(); } catch { }
+#endif
                 SyncSkin();
             }
         }
@@ -375,6 +410,7 @@ namespace MiSidePeaceMode
         {
             if (gameSkin != null) { try { gameSkin.Sync(); } catch (Exception e) { Plugin.Log.LogError("[peace] table skin sync: " + e); gameSkin = null; } }
             if (skin == null) return;
+            SeatOwnModel();
             try { skin.Sync(); } catch (Exception e) { Plugin.Log.LogError("[peace] skin sync: " + e); skin = null; }
         }
 
@@ -755,7 +791,9 @@ namespace MiSidePeaceMode
         }
         public void DevSyncSkin() => SyncSkin();
         // captures render inside DevRunner.LateUpdate, possibly before ours: apply this frame's pose fixes first
-        public void DevPrepareCapture() { if (!ready) return; KeepPose(); SyncSkin(); }
+        public int lateFrame;   // (the last frame our LateUpdate ran in)
+        // (once ours has run the frame is as it is drawn: posing her again over it undid what the motion moved)
+        public void DevPrepareCapture() { if (!ready || lateFrame == Time.frameCount) return; KeepPose(); SyncSkin(); }
         public void DevMitaLook(bool on) { try { mitaLook?.Activation(on); if (on) mitaLook?.LookOnPlayer(); } catch { } }
         public void DevUnshowcase()
         {
@@ -1343,7 +1381,7 @@ namespace MiSidePeaceMode
             lastNod = now;
             lookHist.Clear();
             Plugin.Log.LogInfo($"[peace] {Pn.Id} mirrors a head {(yes ? "nod" : "shake")} (reversals {nods}/{shakes})");
-            try { mitaLook.LookOnPlayer(); mitaLook.Nod(yes); } catch (Exception e) { Plugin.Log.LogWarning("[peace] nod: " + e.Message); }
+            try { mitaLook.LookOnPlayer(); if (!gazeRuns || !PlayMotion(yes ? "@nod" : "@shake", false)) mitaLook.Nod(yes); } catch (Exception e) { Plugin.Log.LogWarning("[peace] nod: " + e.Message); }
             var set = yes ? L.MirrorNod : L.MirrorShake;
             if (set != null && now - lastNodLine > 25f && Random.value < 0.4f)
             {
@@ -1460,11 +1498,46 @@ namespace MiSidePeaceMode
             var oi = tv != null ? tv.GetComponent<ObjectInteractive>() : null;
             if (oi == null) { Plugin.Log.LogWarning("[peace] no TV game interactive"); return; }
             oi.eventClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(new Action(OnTvGameStart)));
+            KeepConsole();
+        }
+
+        // The story plays the console once and then destroys it: a second game had no picture and no way out.
+        // It stays, and goes back to how it was before the first game.
+        MinigamesTelevisionController console;
+        void KeepConsole()
+        {
+            var t = Util.FindDeepAll("GameTelevision");
+            console = t != null ? t.GetComponent<MinigamesTelevisionController>() : null;
+            if (console == null) { Plugin.Log.LogWarning("[peace] no TV console"); return; }
+            console.destroyAfter = false;
+            foreach (var g in console.GetComponents<GameObject_Destroy>()) g.enabled = false;   // (its own timer)
+        }
+
+        // the story's own ways to destroy it (a component's method, called from its events)
+        public bool KeepsAlive(GameObject go) => go != null && console != null && go.Pointer == console.gameObject.Pointer;
+
+        public bool RefusesClip(Animator_FunctionsOverride who, string clip)
+        {
+            if (tvGame || who != mitaAnim || (clip != "Mita StartPlay" && clip != "Mita Play")) return false;
+            Plugin.Log.LogInfo($"[peace] {clip} asked for with no TV game on: refused");
+            return true;
+        }
+
+        void ResetConsole()
+        {
+            if (console == null) { Plugin.Log.LogWarning("[peace] the TV console is gone"); return; }
+            try
+            {
+                console.gameObject.SetActive(false);
+                console.activation = false; console.timeActivation = 0f; console.menuActive = false; console.playerWait = false; console.destroyAfter = false;
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[peace] TV console: " + e.Message); }
         }
 
         void OnTvGameStart()
         {
             Plugin.Log.LogInfo("[peace] TV game starts");
+            bool stopped = addonHeld || posed;
             tvGame = true; tvSince = Time.time;
             ui.CloseMenu();
             try
@@ -1476,16 +1549,132 @@ namespace MiSidePeaceMode
             catch (Exception e) { Plugin.Log.LogWarning("[peace] TV game: routine end: " + e.Message); }
             // (the click itself set the addon to "interacting": what walks her to the TV; ours must not stop it)
             addonHeld = false;
+            attentiveHold = false;
+            // (clicked while she stood still for you or at the stove: her agent was off, so the click's own walk went nowhere)
+            if (stopped) WalkToTvSpot();
+        }
+
+        // Her sitting down with the gamepad (its clip's events switch the TV on) is something the roaming addon keeps as a
+        // to-do: after a card game or an earlier TV game it never came - she stood there, the screen stayed black and you sat
+        // in front of it for good - and once the game was over it came again, and she sat on with no gamepad.
+        float nextTvPose, tvSpotSince = -1f;
+        int tvPoseTries;
+        void KeepTvPose()
+        {
+            if (Time.time < nextTvPose || mitaBody == null || mitaAnim == null) return;
+            nextTvPose = Time.time + 0.5f;
+            var an = mitaBody.GetComponent<Animator>();
+            if (an == null) return;
+            bool playing = Playing(an, "Mita StartPlay") || Playing(an, "Mita Play");
+            if (!tvGame)
+            {
+                tvSpotSince = -1f; tvPoseTries = 0;
+                if (!playing || !freeMode || cardGame || posed || heldClip != null) return;
+                var idle = (skin != null && !skin.OwnAnimator ? skin.IdleClip : null) ?? Clip("Mita Idle") ?? originalIdle;
+                try { mitaAnim.ResetOrder(); if (idle != null) mitaAnim.AnimationClipSimpleNext(idle); } catch { }
+                ClearOldSlots("Mita StartPlay", "Mita Play");
+                Plugin.Log.LogInfo("[peace] TV game: she sat on after it: up");
+                return;
+            }
+            var tv = Util.FindDeepAll("GameTelevision");
+            // (never left sitting before a dead screen: no picture half a minute in, the game lets you go)
+            if (Time.time - tvSince > 30f && (tv == null || !tv.gameObject.activeInHierarchy) && pm != null && pm.animationRun)
+            {
+                Plugin.Log.LogWarning("[peace] TV game: no picture came, back to the day");
+                try { pm.AnimationStopFull(); } catch { }
+                try { world?.GetComponent<WorldPlayer>()?.CameraLerpOtherTargetStop(); } catch { }
+            }
+            if (playing || tvPoseTries >= 3 || (tv != null && tv.gameObject.activeInHierarchy)) { tvSpotSince = -1f; return; }
+            var spot = Util.FindDeepAll("Position Animation For Mita");
+            if (spot == null) return;
+            var d = spot.position - mitaBody.position; d.y = 0;
+            if (d.magnitude > 0.25f) { tvSpotSince = -1f; return; }
+            if (tvSpotSince < 0f) { tvSpotSince = Time.time; return; }
+            if (Time.time - tvSpotSince < 1.5f) return;
+            tvSpotSince = -1f; tvPoseTries++;
+            try
+            {
+                if (tvPoseTries == 1) Util.FindDeep(spot, "PlayGame")?.GetComponent<Time_Events>()?.YieldRestart();
+                else if (Clip("Mita StartPlay") is AnimationClip sit) { mitaAnim.ResetOrder(); mitaAnim.AnimationClipSimpleNext(sit); }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[peace] TV game: her seat: " + e.Message); }
+            Plugin.Log.LogInfo($"[peace] TV game: she stood by it: sat down by hand (try {tvPoseTries}, TV {(tv != null)}, clip {(Clip("Mita StartPlay") != null)}, script on {mitaAnim.enabled}, animator on {an.enabled})");
+        }
+
+        void WalkToTvSpot()
+        {
+            try
+            {
+                if (mita?.nma != null) { mita.nma.enabled = true; mita.nma.isStopped = false; }
+                mitaAnim?.ResetOrder();
+                Util.FindDeepAll("Position Animation For Mita")?.GetComponent<MitaAIMovePoint>()?.Play();
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[peace] TV game: her walk: " + e.Message); }
+        }
+
+        // The card table, the TV and the scene's other things (clock, door, mirror...) belong to the roaming addon: stopping it
+        // (she stands still for you, cooks, sits) switched their clicks off with it, and the games could not be started.
+        float nextTableClicks;
+        void KeepSceneClicks(bool can)
+        {
+            if (!addonHeld || addon == null || addon.addonInteractive == null || Time.time < nextTableClicks) return;
+            nextTableClicks = Time.time + 0.2f;
+            foreach (var go in addon.addonInteractive)
+            {
+                var oi = go != null ? go.GetComponent<ObjectInteractive>() : null;
+                if (oi != null && oi.active != can) oi.Activation(can);
+            }
+        }
+
+        // Asked for in her menu: the two of you at the table / the TV and the story's own click, so it starts right away
+        // (it used to be her answer only, and you had to find the table and click it).
+        void StartStoryGame(bool cards)
+        {
+            var t = Util.FindDeepAll(cards ? "Interactive Cards >>" : "Interactive Aihastion");
+            var oi = t != null ? t.GetComponent<ObjectInteractive>() : null;
+            if (oi == null || pm == null) { Plugin.Log.LogWarning("[peace] no " + (cards ? "card table" : "TV game")); return; }
+            fadeTarget = 1f;
+            afterFade = () =>
+            {
+                EndRoutine();
+                ClearLeftoverText();
+                attentiveHold = false;
+                HoldAddon(false);
+                ShowRoom(cards ? "Bedroom" : "Main");
+                var box = t.GetComponent<BoxCollider>();
+                var at = box != null ? t.TransformPoint(box.center) : t.position;
+                var floor = new Vector3(at.x, 0f, at.z);
+                MovePlayer(ClearSpot(floor, 2f), floor);
+                var spot = cards ? null : Util.FindDeepAll("Position Animation For Mita");
+                if (spot != null && mitaBody != null && mita?.nma != null)
+                {
+                    // (near her place by the TV: from the kitchen you sat there alone for the whole of her walk)
+                    var near = ClearSpot(new Vector3(spot.position.x, 0f, spot.position.z) + (floor - new Vector3(spot.position.x, 0f, spot.position.z)).normalized * 0.8f);
+                    try { mita.AiShraplyStop(); mita.nma.enabled = true; mita.nma.Warp(near); mita.nma.isStopped = false; } catch (Exception e) { Plugin.Log.LogWarning("[peace] TV game: " + e.Message); }
+                }
+                Plugin.Log.LogInfo($"[peace] {(cards ? "cards" : "TV game")} from her menu: you at {pm.transform.position}, her {(mitaBody != null ? mitaBody.position.ToString() : "-")}");
+                After(0.3f, () =>
+                {
+                    try { oi.eventClick.Invoke(); } catch (Exception e) { Plugin.Log.LogError("[peace] story game: " + e); }
+                    fadeTarget = 0f;
+                });
+            };
         }
 
         // over once you are up from the sofa again (the story's stand-up ends your animation)
         void TickTvGame()
         {
+            KeepTvPose();
             if (!tvGame || Time.time - tvSince < 4f) return;
             if (pm != null && pm.animationRun) { tvLastBusy = Time.time; return; }
             if (Time.time - tvLastBusy < 2f) return;
             tvGame = false;
+            try { Util.FindDeepAll("PlayGame")?.GetComponent<Time_Events>()?.StopAllTime(); } catch { }
+            ResetConsole();
             Plugin.Log.LogInfo("[peace] TV game over");
+            ClearOldSlots("Mita StartPlay", "Mita Play");
+            apartUntil = Time.time + 15f;
+            StepApartAfterTv();
         }
         float tvLastBusy;
         public bool DevTvGame => tvGame;
@@ -1601,6 +1790,11 @@ namespace MiSidePeaceMode
                 cards.transform.localPosition = cardsLocalPos; cards.transform.localRotation = cardsLocalRot; cards.transform.localScale = cardsLocalScale;
                 var oi = cards.GetComponent<ObjectInteractive>();
                 oi?.eventClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(new Action(OnCardGameStart)));
+                // (the addon switches the clicks of the things on its list: the copy takes the old table's place there)
+                if (addon != null && addon.addonInteractive != null)
+                    for (int i = 0; i < addon.addonInteractive.Length; i++)
+                        if (addon.addonInteractive[i] == null) { addon.addonInteractive[i] = cards; break; }
+                oi?.Activation(true);
                 Plugin.Log.LogInfo("[peace] card table put back");
             }
             if (cards != null && !cards.activeSelf) cards.SetActive(true);
@@ -1665,6 +1859,7 @@ namespace MiSidePeaceMode
                                && !hugging && !lounging && !mealWaiting && !standingUp && !(pm != null && pm.animationRun);
             SetMitaInteractive(canInteract);
             SetSpots(canInteract);
+            KeepSceneClicks(canInteract);
             bool near = canInteract && PlayerNearMita(2.2f, 35f);
             ui.ShowPrompt(gamePrompt ?? (near && mitaInteractive == null ? (PeacePad.InUse ? "Ⓐ " : "[" + PeaceMode.InteractKey.Value + "] ") + Loc.F("{0}와 교감하기", ShortName) : null));
             if (near && Input.GetKeyDown(PeaceMode.InteractKey.Value)) OpenMainMenu();
@@ -1740,9 +1935,14 @@ namespace MiSidePeaceMode
         void LateUpdate()
         {
             if (!ready) return;
+            lateFrame = Time.frameCount;
             KeepPose();
             KeepPlant();
+            KeepYourSofaLegs();
+            try { TickGaze(); } catch (Exception e) { GazeOff = true; Plugin.Log.LogError("[gaze] " + e); }
+            try { TickGestureProps(); } catch { }
             try { TickMotion(); } catch (Exception e) { EndMotion(); Plugin.Log.LogError("[anim] motion: " + e); }
+            try { TickGazeEyes(); } catch (Exception e) { GazeOff = true; Plugin.Log.LogError("[gaze] " + e); }
             TickHoldHandsView();
             TickLounge();
             // (after the game's own Update has placed the text from your idle eyes)
@@ -1752,6 +1952,7 @@ namespace MiSidePeaceMode
             TickWatch();
             ApplyFaceOverlay();
             SyncSkin();
+            try { TickTail(); } catch (Exception e) { if (Time.time > nextTailFix) { nextTailFix = Time.time + 60f; Plugin.Log.LogWarning("[anim] tail: " + e.Message); } }
             PlaceQuestIcon();
             try { ApplyLighting(); ApplyAtmosphere(); } catch (Exception e) { Plugin.Log.LogError("[peace] lighting: " + e); }
         }
@@ -2000,6 +2201,7 @@ namespace MiSidePeaceMode
             var head = Util.FindDeep(mitaBody, "Head");
             if (hips == null || head == null) return;
             HoldAddon(true);
+            SetProps(false);
             if (mita.nma != null) { try { mita.nma.isStopped = true; } catch { } mita.nma.enabled = false; }
             var inv = Quaternion.Inverse(mitaBody.rotation);
             var localSpine = inv * (head.position - hips.position).normalized;
@@ -2021,6 +2223,7 @@ namespace MiSidePeaceMode
             if (mitaBody == null) return;
             var hips = Util.FindDeep(mitaBody, "Hips");
             HoldAddon(true);
+            SetProps(false);   // (her roaming may have been stopped long before: a snack still in her hand then came along)
             try { mita?.AiShraplyStop(); } catch { }   // (after a walk of her own her AI keeps playing the walk's end)
             if (mita.nma != null) { try { mita.nma.isStopped = true; } catch { } mita.nma.enabled = false; }
             // her face is on the agent's -Z side (same as ReleasePose); the hips bone axis depends on the clip playing
@@ -2083,6 +2286,10 @@ namespace MiSidePeaceMode
             }
             // sitting (the sofa): whatever clip, her hips on the cushion
             if (seatHips != Vector3.zero && poseHips != null) mitaBody.position += seatHips - poseHips.position;
+            KeepMealSeat();
+            KeepSofaLegs();
+            KeepBreathing();
+            if (hammerStage != 0) KeepOnHammerChair();
         }
 
         // the scene's free-roam addon walks Mita between points (and turns her agent back on): off while she's posed
@@ -2103,6 +2310,9 @@ namespace MiSidePeaceMode
                 {
                     mita?.AiShraplyStop();
                     addon.StopAddon();
+                    // (the snack of a wandering clip stopped half way: the story puts it away right after StopAddon too,
+                    // without it the cookie stayed in her hand - at the stove, over the spatula)
+                    addon.DeactiveObjectsAddonAnimationMita();
                     // leave whatever behaviour clip the addon was playing ("Mita Something" leaning): a simple clip
                     // returns to the idle state when it ends, so play her idle once (not over a gesture of hers: it ends in her idle too)
                     if (idle != null && mitaAnim != null && Time.time >= gestureUntil) try { mitaAnim.AnimationClipSimpleNext(idle); } catch (Exception e) { Plugin.Log.LogWarning("[peace] re-idle: " + e.Message); }
@@ -2130,6 +2340,7 @@ namespace MiSidePeaceMode
             // turned -Z she stood with her back to you after a hug or the lap and then spun round on the spot
             mitaBody.SetPositionAndRotation(standAt, Quaternion.LookRotation(f.sqrMagnitude > 0.001f ? f : Vector3.forward));
             if (mita.nma != null) { mita.nma.enabled = true; try { mita.nma.Warp(standAt); mita.nma.isStopped = false; } catch { } }
+            SettleCloth();   // (her ponytail was left behind by the jump, and came back through her neck: it hung down her front)
             HoldAddon(false);
             try { mitaLook?.Activation(true); } catch { }
         }
@@ -2145,8 +2356,9 @@ namespace MiSidePeaceMode
         void SetProps(bool on)
         {
             if (mitaBody == null) return;
-            foreach (var n in new[] { "Cookie", "Juice" })
+            foreach (var n in new[] { "Cookie", "Juice", "Lolipop" })
             {
+                if (on && n == "Lolipop") continue;
                 var t = Util.FindDeep(mitaBody, n);
                 if (t != null && t.GetComponent<Renderer>() != null) t.gameObject.SetActive(on);
             }
@@ -2291,6 +2503,10 @@ namespace MiSidePeaceMode
 
         void TickMeal()
         {
+            TickMealChairs();
+            if (lounging && mealSet == null) DropPlate();
+            TickStuckClip();
+            TickWideBounds();
             if (!mealWaiting || eatingNow || (!ateThisMeal && Time.time < mealWaitUntil)) return;
             mealWaiting = false;
             if (MenuOpen) CloseMenus();
@@ -2828,6 +3044,8 @@ namespace MiSidePeaceMode
                     if (Time.time - lastTongue < 240f || Random.value > 0.3f) emoName = "smile";
                     else lastTongue = Time.time;
                 }
+                lineLook = LookForLine(emoName); lineLookUntil = Time.time + 6f;
+                if (emoName == "smilestrange") emoName = "smile";
                 bool scorn = emoName == "contempt";
                 if (scorn) emoName = "discontent";
                 if (!string.IsNullOrEmpty(l.emo)) Contempt(scorn);
@@ -2846,7 +3064,8 @@ namespace MiSidePeaceMode
                     // (not over a pose she holds for the camera, nor while she walks: a gesture clip stops her where she is)
                     bool onTheMove = walking || (mita != null && mita.nma != null && mita.nma.enabled && mita.nma.velocity.sqrMagnitude > 0.04f);
                     var cn = (motion != null && motion.Hold) || onTheMove ? null : MotionFor(!string.IsNullOrEmpty(l.clip) ? l.clip : TakeGesture(l));
-                    if (cn != null && cn[0] == '@') PlayMotion(cn);
+                    if (!string.IsNullOrEmpty(l.clip)) cheerLevel = CheerLevel(l);
+                    if (cn != null && cn[0] == '@') PlayMotion(cn, string.IsNullOrEmpty(emoName) || emoName == "smile" || Motions.FaceOf(cn) == l.emo);
                     else if (cn != null && clips.TryGetValue(cn, out var clip)) PlayGestureClip(clip);
                 }
                 PlaceMitaLine(go, text);

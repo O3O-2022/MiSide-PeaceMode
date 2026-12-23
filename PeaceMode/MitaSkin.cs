@@ -95,6 +95,11 @@ namespace MiSidePeaceMode
             return d;
         }
 
+        public void ResetCloths()
+        {
+            foreach (var c in cloths) try { if (c != null && c.isActiveAndEnabled) c.ResetCloth(); } catch (Exception e) { Plugin.Log.LogWarning("[skin] cloth reset: " + e.Message); }
+        }
+
         static readonly string[] ClothWords = { "skirt", "hair", "strand", "tail", "bang", "tie", "ribbon", "sweater", "cap", "braid", "bow", "scarf", "coat", "cloth", "lace", "frill", "ear" };
 
         static bool IsClothBone(string name)
@@ -165,6 +170,15 @@ namespace MiSidePeaceMode
                 if (smr != null && !Skip(smr.transform) && !IsUnder(smr.transform, inst.transform)) mitaSmrs.Add(smr);
             var bindSrc = BindPoses(mitaBody, mitaSmrs);
             var bindDst = BindPoses(inst.transform, inst.GetComponentsInChildren<SkinnedMeshRenderer>(true));
+            // (one name, two things: "Head" is her head's mesh as well as the bone. The mesh came first and has no bind pose,
+            // so the head bone was left out: every other model's head sat still on its neck, whatever hers did)
+            foreach (var smr in mitaSmrs)
+                foreach (var b in smr.bones)
+                    if (b != null && mitaMap.TryGetValue(b.name, out var had) && !bindSrc.ContainsKey(had.Pointer) && bindSrc.ContainsKey(b.Pointer))
+                    {
+                        mitaMap[b.name] = b;
+                        Plugin.Log.LogInfo($"[skin] {path}: {b.name} is the bone, not {Util.PathOf(had)}");
+                    }
             skin.srcRoot = mitaBody;
             int nameMatches = 0;
             foreach (var t in inst.GetComponentsInChildren<Transform>(true))

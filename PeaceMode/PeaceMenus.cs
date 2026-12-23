@@ -59,6 +59,12 @@ namespace MiSidePeaceMode
             if (reopening && lastPick.TryGetValue(title, out var at)) ui.PanelSelect(at);
         }
 
+        void PanelStep(int d)
+        {
+            if (shownMenu != null) lastPick[shownMenu] = ui.PanelSelected;   // (the menu comes back on this row)
+            ui.PanelStep(d);
+        }
+
         void MenuBack()
         {
             pendingMenu = false;
@@ -173,7 +179,7 @@ namespace MiSidePeaceMode
         void OpenStoryGamesMenu()
         {
             var items = new List<MenuItem> { new MenuItem("카드 게임") { Hint = Loc.T("원작 4장") }, new MenuItem("TV 게임") { Hint = Loc.T("원작 4장") } };
-            var acts = new List<Action> { () => Play(L.CardsInvite), () => Play(L.TvInvite) };
+            var acts = new List<Action> { () => Play(L.CardsInvite, () => StartStoryGame(true)), () => Play(L.TvInvite, () => StartStoryGame(false)) };
             items.Add(new MenuItem("그만두기") { Back = true }); acts.Add(() => { });
             ShowItems("원작 미니게임", items, acts, OpenStoryGamesMenu);
         }
@@ -400,14 +406,14 @@ namespace MiSidePeaceMode
             string bday = PeaceMode.Birthday.Value;
             var items = new List<MenuItem>
             {
-                new MenuItem("상태 표시") { Hint = Loc.T(PeaceMode.ShowHud.Value ? "켜짐" : "꺼짐") },
-                new MenuItem("미타 위치 표시") { Hint = Loc.T(PeaceMode.MitaMarker.Value ? "켜짐" : "꺼짐") },
-                new MenuItem("효과음") { Hint = Loc.T(PeaceMode.UiSounds.Value ? "켜짐" : "꺼짐") },
-                new MenuItem("화면 크기") { Hint = si >= 0 ? Loc.T(UiScaleNames[si]) : $"×{PeaceMode.UiScale.Value:0.##}" },
+                new MenuItem("상태 표시") { Step = _ => { PeaceMode.ShowHud.Value = !PeaceMode.ShowHud.Value; ReopenSettings(); }, Hint = Loc.T(PeaceMode.ShowHud.Value ? "켜짐" : "꺼짐") },
+                new MenuItem("미타 위치 표시") { Step = _ => { PeaceMode.MitaMarker.Value = !PeaceMode.MitaMarker.Value; ReopenSettings(); }, Hint = Loc.T(PeaceMode.MitaMarker.Value ? "켜짐" : "꺼짐") },
+                new MenuItem("효과음") { Step = _ => { PeaceMode.UiSounds.Value = !PeaceMode.UiSounds.Value; ReopenSettings(); }, Hint = Loc.T(PeaceMode.UiSounds.Value ? "켜짐" : "꺼짐") },
+                new MenuItem("화면 크기") { Step = d => SetUiScale(Turn(si, d, UiScales.Length)), Hint = si >= 0 ? Loc.T(UiScaleNames[si]) : $"×{PeaceMode.UiScale.Value:0.##}" },
                 new MenuItem("교감 키") { Hint = keyWaiting ? Loc.T("누를 키를 눌러 주세요") : PeaceMode.InteractKey.Value.ToString(), Now = keyWaiting },
-                new MenuItem("시간 흐름") { Hint = ts >= 0 ? Loc.T(TimeSpeedNames[ts]) : $"×{PeaceMode.TimeScale.Value:0.##}" },
-                new MenuItem("미타가 먼저 말 걸기") { Hint = ci >= 0 ? Loc.T(ChattyNames[ci]) : $"×{PeaceMode.Chattiness.Value:0.##}" },
-                new MenuItem("언어") { Hint = LangNames[li] == "게임 언어" ? Loc.T("게임 언어") : LangNames[li] },
+                new MenuItem("시간 흐름") { Step = d => SetTimeSpeed(Turn(ts, d, TimeSpeeds.Length)), Hint = ts >= 0 ? Loc.T(TimeSpeedNames[ts]) : $"×{PeaceMode.TimeScale.Value:0.##}" },
+                new MenuItem("미타가 먼저 말 걸기") { Step = d => SetChatty(Turn(ci, d, Chatty.Length)), Hint = ci >= 0 ? Loc.T(ChattyNames[ci]) : $"×{PeaceMode.Chattiness.Value:0.##}" },
+                new MenuItem("언어") { Step = d => { SwitchLanguage(Langs[Turn(li, d, Langs.Length)]); ReopenSettings(); }, Hint = LangNames[li] == "게임 언어" ? Loc.T("게임 언어") : LangNames[li] },
                 new MenuItem("내 이름") { Hint = string.IsNullOrWhiteSpace(name) ? PlayerName() : name.Trim() },
                 new MenuItem("내 생일") { Hint = string.IsNullOrWhiteSpace(bday) ? Loc.T("없음") : bday.Trim() },
                 new MenuItem("AI 대화") { Sub = true, Hint = Loc.T(PeaceMode.AiEnabled.Value ? "켜짐" : "꺼짐") },
@@ -418,10 +424,10 @@ namespace MiSidePeaceMode
                 () => { PeaceMode.ShowHud.Value = !PeaceMode.ShowHud.Value; ReopenSettings(); },
                 () => { PeaceMode.MitaMarker.Value = !PeaceMode.MitaMarker.Value; ReopenSettings(); },
                 () => { PeaceMode.UiSounds.Value = !PeaceMode.UiSounds.Value; ReopenSettings(); },
-                () => { PeaceMode.UiScale.Value = UiScales[(si + 1) % UiScales.Length]; ui.SetScale(PeaceMode.UiScale.Value); ReopenSettings(); },
+                () => SetUiScale(Turn(si, 1, UiScales.Length)),
                 () => { keyWaiting = true; ReopenSettingsQuiet(); },
-                () => { PeaceMode.TimeScale.Value = TimeSpeeds[(ts + 1) % TimeSpeeds.Length]; ReopenSettings(); },
-                () => { PeaceMode.Chattiness.Value = Chatty[(ci + 1) % Chatty.Length]; ReopenSettings(); },
+                () => SetTimeSpeed(Turn(ts, 1, TimeSpeeds.Length)),
+                () => SetChatty(Turn(ci, 1, Chatty.Length)),
                 () => { SwitchLanguage(Langs[(li + 1) % Langs.Length]); ReopenSettings(); },
                 () => StartTyping(Typing.Name),
                 () => StartTyping(Typing.Birthday),
@@ -431,13 +437,19 @@ namespace MiSidePeaceMode
             ShowItems("설정", items, acts, OpenSettingsMenu);
         }
 
-        // a setting changed: the same menu again, in the same place in the stack
+        // the value before / after this one, round the end (one of the config file's own, -1: from the first or the last)
+        static int Turn(int i, int d, int n) => i < 0 ? (d > 0 ? 0 : n - 1) : ((i + d) % n + n) % n;
+        void SetUiScale(int i) { PeaceMode.UiScale.Value = UiScales[i]; ui.SetScale(UiScales[i]); ReopenSettings(); }
+        void SetTimeSpeed(int i) { PeaceMode.TimeScale.Value = TimeSpeeds[i]; ReopenSettings(); }
+        void SetChatty(int i) { PeaceMode.Chattiness.Value = Chatty[i]; ReopenSettings(); }
+
+        // a setting changed: the same menu again, in the same place in the stack (its new value is there to see: a
+        // "saved" note on every press only piled up)
         void ReopenSettings()
         {
             choosingFrom = null;
             reopening = refreshing = true;
             try { OpenSettingsMenu(); } finally { reopening = refreshing = false; }
-            ui.Toast(Loc.T("저장했어요"));
         }
 
         void SwitchLanguage(string code)
@@ -462,8 +474,8 @@ namespace MiSidePeaceMode
         {
             if (typing == Typing.None) return;
             HoldControls(true);
-            if (Input.GetKeyDown(KeyCode.Escape)) { CancelTyping(); return; }
-            if (!(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) return;
+            if (ui.InputEscape) { CancelTyping(); return; }
+            if (!ui.InputEnter) return;
             var text = (ui.InputText ?? "").Trim();
             if (typing == Typing.Name) PeaceMode.PlayerName.Value = text.Length > 24 ? text.Substring(0, 24) : text;
             else if (typing == Typing.ApiKey)
@@ -488,6 +500,7 @@ namespace MiSidePeaceMode
             ui.CloseInput();
             typing = Typing.None;
             ReopenSettings();
+            ui.Toast(Loc.T("저장했어요"));
         }
 
         void CancelTyping()
@@ -529,6 +542,8 @@ namespace MiSidePeaceMode
             if (Input.GetKeyDown(KeyCode.Alpha0) || Input.GetKeyDown(KeyCode.Keypad0)) { Choose(9); return true; }
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) ui.PanelMove(-1);
             else if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) ui.PanelMove(+1);
+            else if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) PanelStep(-1);
+            else if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) PanelStep(+1);
             else if (Input.mouseScrollDelta.y > 0.1f) ui.PanelMove(-1);
             else if (Input.mouseScrollDelta.y < -0.1f) ui.PanelMove(+1);
             else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)) ui.PanelPickSelected();
@@ -563,6 +578,7 @@ namespace MiSidePeaceMode
             PeaceMode.InteractKey.Value = k;
             keyWaiting = false;
             ReopenSettings();
+            ui.Toast(Loc.T("저장했어요"));
         }
 
         // ---------------------------------------------------------------- where she is (the marker)
@@ -630,6 +646,7 @@ namespace MiSidePeaceMode
         public void DevAlbum(int turn) { if (cardKind == CardKind.Album) TurnAlbum(turn); else OpenAlbum(); }
         public void DevRecords() => OpenRecords();
         public void DevCloseCard() => CloseCardBack();
+        public void DevStep(int row, int d) { ui.PanelSelect(row); PanelStep(d); }
         public void DevMenuBack() => ui.PanelBack();
         public void DevKey(string k) { if (Enum.TryParse<KeyCode>(k, true, out var kc)) SetInteractKey(kc); }
         public void DevToast(string t) => ui.Toast(t, t.StartsWith("♥"));

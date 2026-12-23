@@ -1,5 +1,29 @@
 # 변경 내역 · Changelog
 
+## v1.1.4 (2026-12-24)
+
+**새로운 것 · New**
+- **시선**: 미타가 눈과 고개로 플레이어를 바라봄. 너무 옆이거나 뒤면 몸을 돌림 · **Eye contact**: Mita follows you with her eyes and head, and turns round when you are behind her
+- **직접 만든 감정 동작**: 놀람 · 웃음 · 슬픔 · 삐침 · 화 · 하품 · 윙크 · 생각 · 감동 · 안도 · 겁 · 으쓱 · 노래, 그리고 기쁨 4단계(좋아함 → 점프). 표정도 함께 바뀜 · **Hand-made emotions**: surprise, laugh, sad, pout, angry, yawn, wink, think, moved, relief, scared, shrug, singing, and four levels of joy (from a small smile to jumping), each with its own face
+- 몸짓을 할 때 골반이 움직이고 발이 바닥에 붙어 있음 · Hips move and feet stay planted during gestures
+- **AI 대화**: 미타가 문장마다 표정과 몸짓을 바꾸고, 부탁하거나 동의하면 포옹 · 게임 · 요리 · 소파 같은 일을 직접 시작함 · **AI chat**: a face and a gesture for every sentence, and when you ask or agree she really starts it (hugs, games, cooking, the sofa...)
+- 메뉴와 설정을 쓰기 편하게 다듬음 · Smoother menus and settings
+
+**고친 것 · Fixed** (GitHub 이슈 #6 · #7 · #8 · #11, Nexus 제보)
+- 카드 · TV 게임이 시작되지 않던 문제 · Card and TV games did not start (#8)
+- 망치 게임에서 미타가 의자에서 벗어나 앉고, 설명하는 동안 화면이 딴 곳을 보던 문제 · Hammer game: Mita sat off her chair, and your view missed her while she explained (#7)
+- 안경이 얼굴에 파묻히거나 떠다니던 문제 · Glasses sank into her face or floated (#6)
+- 쿠키 등이 손이나 공중에 남던 문제 · Cookies and other props stayed in her hand or in the air (#11)
+- 입력창에 타자와 Ctrl+V가 안 먹던 문제: 게임이 키를 못 받으면 윈도우에서 직접 읽음 · Text boxes that ignored typing and Ctrl+V: when the game hears no keys they are read from Windows
+- 식사: 의자를 뒤로 빼고 앉음, 미타가 의자를 뚫고 서 있던 문제 · Meals: the chairs are pulled out, and Mita no longer stands through hers
+- 밀라가 식사할 때 식탁 모서리에 앉던 문제, 미니 미타가 식탁 밑과 소파 속에 파묻혀 안 보이던 문제 · Mila sat at the corner of the table; Mini Mita was hidden under the table and inside the sofa
+- 소파: 다리가 소파에 파묻히던 문제, 일어난 뒤 소파 위나 뒤에 서던 문제 · Sofa: legs sank into it, and you got up on top of it or behind it
+- 가까이 서서 미타의 허리가 화면 밖에 있으면, 들어 올린 손이 사라지던 문제 · Her raised hands vanished when you stood close and her hips were out of the picture
+- 소파나 무릎베개에서 일어난 뒤 캐피의 묶은 머리가 목을 뚫고 가슴 앞으로 나와 있던 문제 · Cappie's ponytail came through her neck and hung down her front after the sofa
+- 포옹이 시작될 때 끝 자세가 번쩍이던 문제, 포옹 뒤 팔이 굳어 있던 문제 · Hug: a flash of the last pose at the start, and arms left stuck after it
+- 요리를 멈춰도 당근과 칼이 손에 남던 문제 · The carrot and knife stayed in your hands when cooking was stopped
+- TV 게임이 끝나면 미타가 코앞에 서 있던 문제 · Mita stood in your face after the TV game
+
 ## v1.1.3 (2026-12-12)
 
 **고친 것 · Fixed** (GitHub 이슈 #2 · #3 · #5 제보)

@@ -18,6 +18,7 @@ namespace MiSidePeaceMode
         public bool Back;             // "← 뒤로" / "닫기"
         public bool Now;              // fits the moment (cooking, meal time, her on the sofa...): drawn with an accent
         public string Badge;          // something new inside ("NEW", a count): a small red pill
+        public Action<int> Step;      // a setting with values: ←/→ takes the one before (-1) or after (+1)
         public MenuItem(string label) { Label = label; }
     }
 
@@ -174,6 +175,26 @@ namespace MiSidePeaceMode
             catch { g.color = Color.Lerp(a, b, 0.5f); }
         }
 
+        // keep a line inside its room: smaller letters first, then cut off with "…" (a long language, a long name)
+        public static float Fit(Text t, float room, int min = 15)
+        {
+            var s = t.text;
+            if (string.IsNullOrEmpty(s) || room <= 0f) return 0f;
+            float w = Width(t, s);
+            if (w <= room) return w;
+            int was = t.fontSize;
+            t.fontSize = Mathf.Clamp(Mathf.FloorToInt(was * room / w), Mathf.Min(min, was), was);
+            w = Width(t, s);
+            while (w > room && s.Length > 2)
+            {
+                s = s.Substring(0, s.Length - 1);
+                w = Width(t, s + "…");
+                if (w <= room) t.text = s.TrimEnd() + "…";
+            }
+            if (DevLog.On) Plugin.Log.LogInfo($"[ui] fitted '{t.text}' {was} -> {t.fontSize} ({room:0} px)");
+            return w;
+        }
+
         public static float Width(Text t, string s)
         {
             try
@@ -261,9 +282,11 @@ namespace MiSidePeaceMode
             var crumbT = PeaceSkin.Label(band.transform, "Crumb", f, 20, new Color(1, 1, 1, 0.82f), TextAnchor.UpperLeft);
             PeaceSkin.Fill(crumbT.rectTransform, 28, 0, 28, 16);
             crumbT.text = Loc.Display(crumb ?? "");
+            PeaceSkin.Fit(crumbT, W - 56f, 15);
             var titleT = PeaceSkin.Label(band.transform, "Title", f, 38, Color.white, TextAnchor.LowerLeft, true);
             PeaceSkin.Fill(titleT.rectTransform, 28, 14, 28, 0);
             titleT.text = Loc.Display(title ?? "");
+            PeaceSkin.Fit(titleT, W - 56f, 24);
             // a soft shine that crosses the header now and then
             band.gameObject.AddComponent<RectMask2D>();
             var gl = PeaceSkin.Box(band.transform, "Shine", new Color(1, 1, 1, 0f), PeaceSkin.Glow);
@@ -296,7 +319,16 @@ namespace MiSidePeaceMode
                 var num = PeaceSkin.Label(badge.transform, "Num", f, 20, Color.white, TextAnchor.MiddleCenter, true);
                 PeaceSkin.Fill(num.rectTransform);
                 num.text = it.Back ? "Esc" : i < 9 ? (i + 1).ToString() : i == 9 ? "0" : "";
-                if (it.Back) num.fontSize = 13;
+                if (num.text.Length == 0) badge.gameObject.SetActive(false);   // (past the tenth: no key for it, no empty circle)
+                if (it.Back)
+                {
+                    // (a key cap, wide enough to read)
+                    num.fontSize = 16;
+                    num.text = PeacePad.InUse ? "B" : "Esc";
+                    badge.sprite = PeaceSkin.Round; badge.type = Image.Type.Sliced;
+                    badge.rectTransform.sizeDelta = new Vector2(42, 32);
+                    badge.rectTransform.anchoredPosition = new Vector2(11, 0);
+                }
 
                 var label = PeaceSkin.Label(bg.transform, "Label", f, 28, it.Enabled ? Color.white : PeaceSkin.Dim, TextAnchor.MiddleLeft);
                 PeaceSkin.Fill(label.rectTransform, 64, 0, 40, 0);
@@ -308,18 +340,25 @@ namespace MiSidePeaceMode
                 if (!string.IsNullOrEmpty(it.Badge))
                 {
                     var bt = Loc.Display(it.Badge);
-                    float bw = 22f + bt.Length * 11f;
+                    float bw = 24f + bt.Length * 11f;
                     var pill = PeaceSkin.Box(bg.transform, "Badge", PeaceSkin.Badge, PeaceSkin.Round);
                     PeaceSkin.At(pill.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-right, 0), new Vector2(bw, 26));
                     var bl = PeaceSkin.Label(pill.transform, "T", f, 15, Color.white, TextAnchor.MiddleCenter, true);
                     PeaceSkin.Fill(bl.rectTransform);
                     bl.text = bt;
+                    float need = PeaceSkin.Width(bl, bt) + 18f;
+                    if (need > bw) { bw = Mathf.Min(need, 170f); pill.rectTransform.sizeDelta = new Vector2(bw, 26); PeaceSkin.Fit(bl, bw - 12f, 11); }
                     right += bw + 8f;
                     if (dir != 2) badgePops.Add((pill.rectTransform, Time.unscaledTime + i * RowStagger + RowIn + 0.05f));
                 }
                 var hint = PeaceSkin.Label(bg.transform, "Hint", f, 20, it.Enabled ? (it.Now ? PeaceSkin.Gold : PeaceSkin.Soft) : PeaceSkin.Dim, TextAnchor.MiddleRight);
                 PeaceSkin.Fill(hint.rectTransform, 64, 0, right, 0);
-                hint.text = Loc.Display(it.Hint ?? "");
+                hint.text = Loc.Display(it.Step != null && !string.IsNullOrEmpty(it.Hint) ? "◀  " + it.Hint + "  ▶" : it.Hint ?? "");
+                // (the words and the note on the right share the row: neither runs over the other)
+                float room = W - pad * 2 - 64f - right;
+                float labelW = PeaceSkin.Width(label, label.text);
+                float hintW = PeaceSkin.Fit(hint, Mathf.Max(room * 0.42f, room - labelW - 18f), 14);
+                PeaceSkin.Fit(label, room - (hintW > 0f ? hintW + 18f : 0f), 17);
 
                 var arrow = PeaceSkin.Label(bg.transform, "Arrow", f, 18, it.Enabled ? new Color(1, 1, 1, 0.7f) : PeaceSkin.Dim, TextAnchor.MiddleRight);
                 PeaceSkin.Fill(arrow.rectTransform, 0, 0, 16, 0);
@@ -327,9 +366,12 @@ namespace MiSidePeaceMode
                 rows.Add((bg, badge, num, label, hint, arrow, btn, rt));
             }
 
-            var foot = PeaceSkin.Label(panel.transform, "Footer", f, 19, new Color(1, 1, 1, 0.55f), TextAnchor.MiddleCenter);
+            var foot = PeaceSkin.Label(panel.transform, "Footer", f, 21, new Color(1, 1, 1, 0.82f), TextAnchor.MiddleCenter);
             PeaceSkin.At(foot.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(W - 40, footH - 12));
-            foot.text = Loc.Display(Loc.T(PeacePad.InUse ? "↕ 선택   ·   Ⓐ 확인   ·   Ⓑ 뒤로" : "↑↓ 선택   ·   Enter 확인   ·   Esc 뒤로"));
+            bool steps = list.Exists(i => i.Step != null);
+            foot.text = Loc.Display(Loc.T(PeacePad.InUse ? (steps ? "↕ 선택   ·   ↔ 바꾸기   ·   Ⓐ 확인   ·   Ⓑ 뒤로" : "↕ 선택   ·   Ⓐ 확인   ·   Ⓑ 뒤로")
+                                                         : (steps ? "↑↓ 선택   ·   ← → 바꾸기   ·   Enter 확인   ·   Esc 뒤로" : "↑↓ 선택   ·   Enter 확인   ·   Esc 뒤로")));
+            PeaceSkin.Fit(foot, W - 40f, 15);
 
             selected = -1;
             for (int i = 0; i < list.Count; i++) if (list[i].Enabled && !list[i].Back) { selected = i; break; }
@@ -379,6 +421,14 @@ namespace MiSidePeaceMode
             }
             PeaceSfx.Play(PeaceSfx.Move, 0.14f, UnityEngine.Random.Range(0.97f, 1.04f));
             Paint();
+        }
+
+        // ←/→ on a setting: its value before or after this one
+        public void Step(int d)
+        {
+            if (items == null || selected < 0 || selected >= items.Count || items[selected].Step == null || !items[selected].Enabled) return;
+            PeaceSfx.Play(PeaceSfx.Move, 0.18f, d > 0 ? 1.05f : 0.95f);
+            items[selected].Step(d);
         }
 
         // the shown number (1..9, 0 for the tenth) -> the row

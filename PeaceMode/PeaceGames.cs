@@ -461,6 +461,7 @@ namespace MiSidePeaceMode
                 case var h when h.StartsWith("hidespot "): devHideSpot = int.Parse(h.Substring(9)); break;   // hidespot <n>: the next game hides her there
                 case "found": if (hideStage == 2) EndHide(true); break;
                 case "cham": StartCham(); break;
+                case "rps": Rps(0); break;
                 case "chamauto": DevChamAuto = true; break;
                 case "diary": Play(Diary()); break;
                 case "window": DoWindow(); break;
