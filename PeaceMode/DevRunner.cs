@@ -1509,6 +1509,8 @@ namespace MiSidePeaceMode
                     break;
                 }
                 case "motion": PeaceDirector.Instance?.DevMotion(arg); break;   // motion @nod: one of our own animations (PeaceMotion)
+                case "blendtest": PeaceDirector.DevNoCarry = arg.Contains("carry"); PeaceDirector.DevOldStart = arg.Contains("start"); PeaceDirector.DevOldStove = arg.Contains("stove"); break;   // blendtest carry|start|stove: that one as it was
+                case "meshdump": PeaceDirector.Instance?.DevMeshDump(arg); break;   // meshdump <session> <name>: see DevMesh.cs
                 case "hand": PeaceDirector.Instance?.DevHand(arg); break;   // hand @pout 0 at x y z (see DevHand)
                 case "freeze": PeaceDirector.DevFreeze = arg == "off" ? -1f : float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;   // freeze <s>|off: our motions held at that time
                 case "live":   // live <s>: runs whatever is put into peacemode_live.txt, until nothing came for that long

@@ -42,7 +42,7 @@ namespace MiSidePeaceMode
         {
             var d = PeaceDirector.Instance;
             if (d == null || __0 == null) return true;
-            return !d.RefusesClip(__instance, __0.name) && !d.HammerTakesClip(__instance, __0);
+            return !d.StoveClip(__instance, __0.name) && !d.RefusesClip(__instance, __0.name) && !d.HammerTakesClip(__instance, __0);
         }
 
         // what ends the card game: the story's game stops itself after a few rounds (reported as cut off after the second turn)
@@ -256,6 +256,7 @@ namespace MiSidePeaceMode
             try { SetupSpots(); } catch (Exception e) { Plugin.Log.LogError("[spot] setup: " + e); }
             DressAsSaved();
             importAt = Time.time + 2f;
+            StartInBedroom();
 
             Plugin.Log.LogInfo($"[peace] init: world={world != null} mita={mitaBody != null} anim={mitaAnim != null} look={mitaLook != null} addon={addon != null} " +
                                $"player={pm != null} gc={gc != null} sun={sun != null} tmplMita={tmplMita != null} tmplPlayer={tmplPlayer != null} " +
@@ -1936,12 +1937,14 @@ namespace MiSidePeaceMode
         {
             if (!ready) return;
             lateFrame = Time.frameCount;
+            CarryUndo();
             KeepPose();
             KeepPlant();
             KeepYourSofaLegs();
             try { TickGaze(); } catch (Exception e) { GazeOff = true; Plugin.Log.LogError("[gaze] " + e); }
             try { TickGestureProps(); } catch { }
             try { TickMotion(); } catch (Exception e) { EndMotion(); Plugin.Log.LogError("[anim] motion: " + e); }
+            try { TickCarry(); } catch (Exception e) { carryBones.Clear(); carryOf = null; carryFresh = false; Plugin.Log.LogError("[anim] carry: " + e); }
             try { TickGazeEyes(); } catch (Exception e) { GazeOff = true; Plugin.Log.LogError("[gaze] " + e); }
             TickHoldHandsView();
             TickLounge();
@@ -2229,6 +2232,7 @@ namespace MiSidePeaceMode
             // her face is on the agent's -Z side (same as ReleasePose); the hips bone axis depends on the clip playing
             var f = front; f.y = 0;
             var rot = Quaternion.LookRotation(f.sqrMagnitude > 0.0001f ? -f.normalized : Vector3.back);
+            if (!posed) CarryRoot(floorPos);   // (turned to you for a hug with the screen on: not in a single frame)
             posePos = floorPos; poseRot = rot; posed = true; uprightFront = f.normalized; seatHips = Vector3.zero; planting = false;
             lying = false; poseHips = hips;
             mitaBody.SetPositionAndRotation(posePos, poseRot);
@@ -2338,6 +2342,7 @@ namespace MiSidePeaceMode
             var f = faceTowards - standAt; f.y = 0;
             // standing in her idle her face is on the root's +Z (see DoWindow; the seated clips were the other way round):
             // turned -Z she stood with her back to you after a hug or the lap and then spun round on the spot
+            CarryRoot(standAt);
             mitaBody.SetPositionAndRotation(standAt, Quaternion.LookRotation(f.sqrMagnitude > 0.001f ? f : Vector3.forward));
             if (mita.nma != null) { mita.nma.enabled = true; try { mita.nma.Warp(standAt); mita.nma.isStopped = false; } catch { } }
             SettleCloth();   // (her ponytail was left behind by the jump, and came back through her neck: it hung down her front)
@@ -3065,7 +3070,7 @@ namespace MiSidePeaceMode
                     bool onTheMove = walking || (mita != null && mita.nma != null && mita.nma.enabled && mita.nma.velocity.sqrMagnitude > 0.04f);
                     var cn = (motion != null && motion.Hold) || onTheMove ? null : MotionFor(!string.IsNullOrEmpty(l.clip) ? l.clip : TakeGesture(l));
                     if (!string.IsNullOrEmpty(l.clip)) cheerLevel = CheerLevel(l);
-                    if (cn != null && cn[0] == '@') PlayMotion(cn, string.IsNullOrEmpty(emoName) || emoName == "smile" || Motions.FaceOf(cn) == l.emo);
+                    if (cn != null && cn[0] == '@') PlayMotionFacing(cn, string.IsNullOrEmpty(emoName) || emoName == "smile" || Motions.FaceOf(cn) == l.emo);
                     else if (cn != null && clips.TryGetValue(cn, out var clip)) PlayGestureClip(clip);
                 }
                 PlaceMitaLine(go, text);

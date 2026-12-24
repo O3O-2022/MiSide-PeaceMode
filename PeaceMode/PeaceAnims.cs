@@ -600,6 +600,7 @@ namespace MiSidePeaceMode
         void TickTimers()
         {
             TickBedCamera();
+            TickStart();
             KeepSleepFace();
             for (int i = timers.Count - 1; i >= 0; i--)
             {
@@ -879,7 +880,7 @@ namespace MiSidePeaceMode
         // a gesture on her lines; one that loops is ended after one round (back to her idle)
         void PlayGestureClip(AnimationClip c)
         {
-            EndMotion();   // (one of ours would fight it)
+            LetGo(null); EndMotion();   // (one of ours would fight it)
             try { mitaAnim.AnimationClipSimpleNext(c); } catch { return; }
             Plugin.Log.LogInfo($"[anim] gesture {c.name}");
             gestureProps = Time.time + Mathf.Min(c.length, 8f) + 0.5f;

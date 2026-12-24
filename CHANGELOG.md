@@ -1,5 +1,17 @@
 # 변경 내역 · Changelog
 
+## v1.1.7 (2026-12-25)
+
+**고친 것 · Fixed**
+- **동작 연결**: 한 동작에서 다음 동작으로 넘어갈 때 팔을 내렸다가 다시 올리거나 갑자기 끊기지 않고, 하던 자세에서 바로 이어짐. 끝날 때도 천천히 멈춤 · **Smoother animations**: she goes straight from one gesture to the next instead of dropping her arms or snapping, and settles gently at the end
+- **하품 · 웃음 · 놀람**: 손가락이 얼굴 속으로 들어가던 문제 · **Yawn, laugh, surprise**: her fingers no longer go into her face
+- 요리하는 미타에게 처음 다가가면 인사하면서 관절이 꼬이던 문제 · Her joints twisted when she greeted you at the stove
+- 처음 인사할 때 플레이어가 아닌 옆을 보던 문제 · She looked past you at the first hello
+- 포옹을 시작하거나 끝낼 때 몸이 순간적으로 튀던 문제 · She jumped at the start and end of a hug
+
+**바뀐 것 · Changed**
+- 하루를 욕실이 아니라 **안방**에서 시작함 · The day now starts in the **bedroom**, not the bathroom
+
 ## v1.1.6 (2026-12-24)
 
 **고친 것 · Fixed**

@@ -20,6 +20,7 @@ namespace MiSidePeaceMode
     {
         public string Name;
         public float Length, FadeIn = 0.25f, FadeOut = 0.35f;
+        public float Rest => 0.15f + FadeOut * 0.45f;   // s it takes past its length to come to rest
         public bool Hold;                 // a pose: stays (at its last keys) until something else plays or EndMotion
         public (float t, float w)[] Contact;   // how far her eyes stay on you (1: all the time)
         public float ContactAt(float t)
@@ -50,6 +51,8 @@ namespace MiSidePeaceMode
         public float Freq = 5f, Damp = 0.72f;   // the spring it follows its keys on (Hz; below 1 it gives past the end a little)
         public readonly List<(float t, float a)> Angles = new List<(float, float)>();
         public readonly List<(float t, Vector3 d)> Dirs = new List<(float, Vector3)>();
+
+        public bool Lower => Shift != null || Bone == "Hips" || Bone.EndsWith(" leg") || Bone.EndsWith(" knee") || Bone.EndsWith(" ankle");
 
         public MotionTrack Late(float s) { Delay = s; return this; }
         public MotionTrack Spring(float hz, float damp) { Freq = hz; Damp = damp; return this; }
@@ -107,24 +110,30 @@ namespace MiSidePeaceMode
     public class MotionPlay
     {
         public readonly Motion M;
-        public readonly float Start;
+        public float Start;
         public float StopAt = -1f;        // something else took over: from here it only fades
+        public bool LowerOnly;            // (then only her hips and feet are its: the rest is carried over, see PeaceBlend)
+        public readonly Quaternion[] HandTurn;   // the way each hand turns to where it faces
         public readonly MotionSpring[] Hs, Gs;   // hands, grips
         public readonly MotionSpring[] S, Sy, Sz;   // (y, z: only what is moved, not turned)
-        public MotionPlay(Motion m, float start) { M = m; Start = start; S = new MotionSpring[m.Tracks.Count]; Sy = new MotionSpring[m.Tracks.Count]; Sz = new MotionSpring[m.Tracks.Count]; Hs = new MotionSpring[m.Hands.Count]; Gs = new MotionSpring[m.Grips.Count]; }
+        public MotionPlay(Motion m, float start) { M = m; Start = start; S = new MotionSpring[m.Tracks.Count]; Sy = new MotionSpring[m.Tracks.Count]; Sz = new MotionSpring[m.Tracks.Count]; Hs = new MotionSpring[m.Hands.Count]; HandTurn = new Quaternion[m.Hands.Count]; Gs = new MotionSpring[m.Grips.Count]; }
 
         // how much of the motion is asked for at time t (0-1)
         public float Env(float t)
         {
             float a = Mathf.Clamp01(t / Mathf.Max(0.01f, M.FadeIn));
-            float b = M.Hold ? 1f : Mathf.Clamp01((M.Length - t) / Mathf.Max(0.01f, M.FadeOut));
-            if (StopAt >= 0f) b = Mathf.Min(b, Mathf.Clamp01(1f - (t - (StopAt - Start)) / 0.25f));
+            a = a * a * (3f - 2f * a);
+            // (on its way out it runs on past its length: off soon, and slowly to rest)
+            float b = M.Hold ? 1f : Mathf.Clamp01((M.Length + M.Rest - t) / Mathf.Max(0.01f, M.FadeOut + M.Rest));
+            b = Mathf.Pow(b * b * (3f - 2f * b), 1.2f);
             float w = Mathf.Min(a, b);
-            return w * w * (3f - 2f * w);
+            if (StopAt >= 0f) { float c = Mathf.Clamp01(1f - (t - (StopAt - Start)) / StopTime); w *= c * c * (3f - 2f * c); }
+            return w;
         }
 
+        public const float StopTime = 0.55f;
         public const float Tail = 0.5f;   // (the springs coming to rest)
-        public bool Over(float now) => (StopAt >= 0f && now - StopAt > 0.25f + Tail) || (!M.Hold && now - Start > M.Length + Tail);
+        public bool Over(float now) => (StopAt >= 0f && now - StopAt > StopTime + Tail) || (!M.Hold && now - Start > M.Length + M.Rest + Tail);
     }
 
     public static partial class Motions
@@ -265,7 +274,7 @@ namespace MiSidePeaceMode
             Add(away);
 
             // hello: the elbow leads the hand up by her face; the forearm swings and the hand trails behind it, dying out
-            var wave = new Motion { Name = "@wave", Length = 2.6f, FadeIn = 0.32f, FadeOut = 0.5f };
+            var wave = new Motion { Name = "@wave", Length = 2.6f, FadeIn = 0.45f, FadeOut = 0.5f };
             Turn(wave, "Spine", F, 0f, 0f, 0.5f, 1.8f, 1.9f, 1.4f);
             Turn(wave, "Chest", F, 0f, 0f, 0.5f, 2.2f, 0.85f, 1.2f, 1.2f, 2.4f, 1.55f, 1.3f, 1.9f, 2f).Late(0.05f);
             Turn(wave, "Right shoulder", F, 0f, 0f, 0.4f, 9f, 1.9f, 7f);
@@ -312,7 +321,7 @@ namespace MiSidePeaceMode
             Add(explain);
 
             // yay: down a little first, then both fists up - not the same height, not the same moment - and a bounce that dies out
-            var cheer = new Motion { Name = "@cheer", Length = 2.3f, FadeIn = 0.18f, FadeOut = 0.5f };
+            var cheer = new Motion { Name = "@cheer", Length = 2.3f, FadeIn = 0.3f, FadeOut = 0.5f };
             Turn(cheer, "Spine", R, 0f, 0f, 0.14f, 4f, 0.4f, -3f, 0.62f, 1.5f, 0.85f, -2.5f, 1.08f, 1f, 1.32f, -1.5f, 1.8f, 0f).Spring(4f, 0.7f);
             Turn(cheer, "Chest", F, 0f, 0f, 0.4f, 4f, 0.74f, -4f, 1.08f, 3.2f, 1.42f, -2f, 1.8f, 0f).Late(0.04f);
             Turn(cheer, "Right shoulder", F, 0f, 0f, 0.4f, 9f, 0.62f, 5f, 0.85f, 9f, 1.08f, 5f, 1.32f, 7f, 1.8f, 4f).Late(0.03f);
@@ -385,7 +394,7 @@ namespace MiSidePeaceMode
             Aim(chin, "Left elbow", "Left wrist", (0f, V(0.86f, 0f, 0.5f)));
             Hand(chin, "R", "Head", V(0.03f, -0.03f, 0.09f), V(-0.12f, 1f, -0.12f), V(-0.9f, -0.1f, -0.4f)).Tip = "IndexFinger3";
             Grip(chin, "R", BPoint, BFist, TFist);
-            Hand(chin, "L", "Right elbow", V(0.03f, -0.04f, 0.035f), V(-0.95f, 0.1f, 0.3f), V(0f, 1f, 0.1f));
+            Hand(chin, "L", "Right elbow", V(0.03f, -0.04f, 0.066f), V(-0.95f, 0.1f, 0.3f), V(0f, 1f, 0.1f));
             SoftHand(chin, "L");
             Turn(chin, "Head", F, 0f, 8f);
             Turn(chin, "Head", R, 0f, -4f);
@@ -470,7 +479,7 @@ namespace MiSidePeaceMode
             gestureToken++;
             // (not when she idles already: begun again from its first frame her body jumped, up to 13 cm)
             if (planting || !Idling) ReIdle();
-            if (motionPlay != null) { motionPlay.StopAt = Time.time; motionFading.Add(motionPlay); motionPlay = null; }
+            LetGo(m);
             EndMotion();
             motion = m;
             motionPlay = new MotionPlay(m, Time.time);
@@ -487,8 +496,7 @@ namespace MiSidePeaceMode
         void EndMotion()
         {
             // (ended from outside - the photo is taken: it fades like one taken over)
-            if (motionPlay != null && CanMove) { motionPlay.StopAt = Time.time; motionFading.Add(motionPlay); }
-            motionPlay = null;
+            if (motionPlay != null) LetGo(null);
             motion = null;
             faceLook = null;
             if (motionFaced) { motionFaced = false; try { mita?.FaceEmotion(Pn.IdleEmo ?? "smile"); } catch { } }
@@ -509,20 +517,27 @@ namespace MiSidePeaceMode
         {
             bool moving = motionPlay != null || motionFading.Count > 0;
             TickSeated();
-            if (!CanMove) { legsHeld = false; feetW = 0f; feetOn = false; carryX = carryZ = default; motionFading.Clear(); motionPlay = null; if (motion != null) EndMotion(); return; }
+            if (!CanMove) { legsHeld = false; feetW = 0f; feetOn = false; carryX = carryZ = default; if (motionPlay != null || motionFading.Count > 0) CarryOver(null, true, 1.3f); motionFading.Clear(); motionPlay = null; if (motion != null) EndMotion(); return; }
             // (standing about: her idle sways her whole body, feet and all, a few cm over the floor)
             bool stands = moving || (activity == MitaActivity.Free && !posed && !cardGame && !tvGame && !GameRunning && heldClip == null && Time.time > gestureUntil + 0.3f) || (showcasing && Time.time > gestureUntil + 0.3f);
-            if (!stands && feetW <= 0f) { feetOn = false; carryX = carryZ = default; return; }
+            if (!stands && feetW <= 0f && !Carrying) { feetOn = false; carryX = carryZ = default; return; }
             HoldFeet();
             if (!legsHeld) return;
             PlantFeet(stands);
-            if (!moving && feetW <= 0f) { legsHeld = false; carryX = carryZ = default; return; }
+            if (!moving && feetW <= 0f && !Carrying) { legsHeld = false; carryX = carryZ = default; return; }
             var lean = UpperWeight();
             try { if (moving) TickMotionPlays(); } finally { CarryHips(UpperWeight() - lean); SolveLegs(); }
         }
 
         void TickMotionPlays()
         {
+            // (a stutter: her motions wait for it, else they are half over in one frame)
+            float lost = Time.deltaTime - 0.04f;
+            if (lost > 0f)
+            {
+                if (motionPlay != null) { motionPlay.Start += lost; gestureUntil += lost; }
+                foreach (var p in motionFading) { p.Start += lost; if (p.StopAt >= 0f) p.StopAt += lost; }
+            }
             for (int i = motionFading.Count - 1; i >= 0; i--)
                 if (motionFading[i].Over(Time.time)) motionFading.RemoveAt(i); else ApplyMotion(motionFading[i]);
             if (motionPlay == null) return;
@@ -625,6 +640,7 @@ namespace MiSidePeaceMode
         // back the other way from where her chest, head and arms go. (With the feet held and the hips moved only by the keys
         // she stood like a figure screwed to the floor, her upper body bending on a stiff pelvis.)
         MotionSpring carryX, carryZ;
+        bool Carrying => Mathf.Abs(carryX.X) + Mathf.Abs(carryZ.X) > 0.001f;   // (her hips still on their way back)
         const float CarryLoad = 0.7f, CarryLean = 0.6f, CarryMax = 0.05f, HipsMore = 1.3f;
 
         static readonly (string bone, float w)[] Weights = { ("Chest", 0.35f), ("Head", 0.2f), ("Right elbow", 0.06f), ("Left elbow", 0.06f), ("Right wrist", 0.04f), ("Left wrist", 0.04f) };
@@ -721,7 +737,7 @@ namespace MiSidePeaceMode
 
         [HideFromIl2Cpp] void ApplyMotion(MotionPlay play)
         {
-            float now = Time.time - play.Start, dt = Time.deltaTime;
+            float now = Time.time - play.Start, dt = Mathf.Min(Time.deltaTime, 0.04f);
 #if DEVTOOLS
             if (DevFreeze >= 0f) now = Mathf.Min(now, DevFreeze);
 #endif
@@ -729,6 +745,7 @@ namespace MiSidePeaceMode
             for (int k = 0; k < play.M.Tracks.Count; k++)
             {
                 var tr = play.M.Tracks[k];
+                if (play.LowerOnly && !tr.Lower) continue;
                 float t = Mathf.Max(0f, now - tr.Delay);
                 float env = play.Env(t);
                 if (tr.Shift != null)
@@ -785,6 +802,7 @@ namespace MiSidePeaceMode
                 }
                 else b.rotation = Quaternion.AngleAxis(tr.Bone == "Hips" ? w * HipsMore : w, body * tr.Axis) * b.rotation;
             }
+            if (play.LowerOnly) return;
             ApplyGrips(play, now);
             ApplyHands(play, now);
         }

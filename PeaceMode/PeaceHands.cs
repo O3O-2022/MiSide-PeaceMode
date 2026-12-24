@@ -63,8 +63,8 @@ namespace MiSidePeaceMode
         // her hands clasped before her chest: the right one a loose fist, the left one round it
         static void Clasp(Motion m, float up, params float[] on)
         {
-            Hand(m, "R", "Chest", V(0.022f, -0.02f + up, 0.155f), V(-0.55f, 0.8f, 0.15f), V(-0.75f, -0.35f, -0.55f), on);
-            Hand(m, "L", "Chest", V(0.012f, -0.005f + up, 0.185f), V(-0.6f, 0.75f, 0.05f), V(-0.6f, -0.2f, -0.8f), on);
+            Hand(m, "R", "Chest", V(0.022f, -0.02f + up, 0.16f), V(-0.55f, 0.8f, 0.15f), V(-0.75f, -0.35f, -0.55f), on);
+            Hand(m, "L", "Chest", V(0.012f, -0.005f + up, 0.19f), V(-0.6f, 0.75f, 0.05f), V(-0.6f, -0.2f, -0.8f), on);
             foreach (var x in new[] { "R", "L" }) m.Grips.Add(new HandGrip { Side = x, Bend = new[] { BClasp, BClasp, BClasp, BClasp }, Thumb = TSoft, On = m.Hands[m.Hands.Count - 1].On });
         }
 
@@ -104,7 +104,7 @@ namespace MiSidePeaceMode
             {
                 var grip = play.M.Grips[g];
                 float t = Mathf.Max(0f, now - grip.Delay);
-                play.Gs[g].Step(play.Env(t) * (grip.On != null ? HandTrack.Weight(grip.On, t) : 1f), 4f, 0.85f, Time.deltaTime);
+                play.Gs[g].Step(play.Env(t) * (grip.On != null ? HandTrack.Weight(grip.On, t) : 1f), 4f, 0.85f, Mathf.Min(Time.deltaTime, 0.04f));
                 float w = Mathf.Clamp01(play.Gs[g].X);
                 if (w <= 0.001f || !HandAxes(grip.Side, out var along, out var across, out var palm)) continue;
                 for (int f = 0; f < 4; f++)
@@ -153,7 +153,7 @@ namespace MiSidePeaceMode
             {
                 var h = play.M.Hands[k];
                 float t = Mathf.Max(0f, now - h.Delay);
-                play.Hs[k].Step(play.Env(t) * h.At01(t), h.Freq, h.Damp, Time.deltaTime);
+                play.Hs[k].Step(play.Env(t) * h.At01(t), h.Freq, h.Damp, Mathf.Min(Time.deltaTime, 0.04f));
                 float w = Mathf.Clamp01(play.Hs[k].X);
                 if (w <= 0.001f) continue;
                 var arm = MotionBone(Arm(h.Side, "arm")); var elbow = MotionBone(Arm(h.Side, "elbow")); var wrist = MotionBone(Arm(h.Side, "wrist"));
@@ -167,7 +167,16 @@ namespace MiSidePeaceMode
                 if (h.Fingers != Vector3.zero)
                 {
                     var goal = Quaternion.LookRotation(frame * h.Fingers, frame * h.Palm) * Quaternion.Inverse(Quaternion.LookRotation(along, palm));
-                    handRot = Quaternion.Slerp(wrist.rotation, goal * wrist.rotation, w);
+                    // (the hand turns once the arm is on its way: nearly half a turn from how it hung, the shorter way round changed
+                    // sides early on, and her hand jumped over with it)
+                    float tw = w * w * w * (3f - 2f * w);
+                    // (and once it is well on its way it keeps to the way round it took)
+                    var way = play.HandTurn[k];
+                    bool set = way.x != 0f || way.y != 0f || way.z != 0f || way.w != 0f;
+                    if (tw > 0.03f && set ? way.x * goal.x + way.y * goal.y + way.z * goal.z + way.w * goal.w < 0f : goal.w < 0f) goal = new Quaternion(-goal.x, -goal.y, -goal.z, -goal.w);
+                    play.HandTurn[k] = goal;
+                    var ax = new Vector3(goal.x, goal.y, goal.z); float sn = ax.magnitude;
+                    handRot = sn > 1e-5f ? FromVec(ax * (2f * Mathf.Atan2(sn, goal.w) * tw / sn)) * wrist.rotation : wrist.rotation;
                 }
                 if (anchor != null)
                 {
@@ -177,8 +186,9 @@ namespace MiSidePeaceMode
                     // (Mila is rounder in front than the others: her hands lay inside her)
                     var at = h.At;
                     if (Pn.Id == "mila") { if (h.Anchor == "Chest") at.z += 0.022f; else if (h.Anchor == "Spine") at.z += 0.045f; }
+                    var grip = handRot * Quaternion.Inverse(wrist.rotation) * touch;
                     var to = Vector3.Lerp(from, anchor.position + frame * at, w);
-                    BendArm(arm, elbow, wrist, to - handRot * Quaternion.Inverse(wrist.rotation) * touch);
+                    BendArm(arm, elbow, wrist, to - grip);
                 }
                 TurnWrist(h.Side, elbow, wrist, handRot);
             }

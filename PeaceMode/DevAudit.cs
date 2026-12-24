@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace MiSidePeaceMode
 {
-    // dev: `audit start <session>` | `audit <label>` | `audit stop` - every frame where her drawn bones are, what she touches and
+    // dev: `audit start <session> [nopics]` | `audit <label>` | `audit stop` - every frame where her drawn bones are, what she touches and
     // holds, and 2.5 times a second a picture: her from outside, and what you see. Read by _claude_build/audit.py.
     public partial class PeaceDirector
     {
@@ -17,13 +17,14 @@ namespace MiSidePeaceMode
         static readonly string[] AuditBones = { "Hips", "Chest", "Head", "Right arm", "Left arm", "Right elbow", "Left elbow", "Right wrist", "Left wrist", "MiddleFinger1_R", "MiddleFinger1_L",
                                                 "Right leg", "Left leg", "Right knee", "Left knee", "Right ankle", "Left ankle", "Right toe", "Left toe" };
         static readonly Transform[] auditT = new Transform[19];
-        static Transform auditRoot;
+        static Transform auditRoot; static bool auditPics = true;
 
         public void DevAudit(string arg)
         {
             var sp = arg.Split(' ', 2);
             if (sp[0] == "start")
             {
+                auditPics = !sp[1].EndsWith(" nopics"); if (!auditPics) sp[1] = sp[1].Substring(0, sp[1].Length - 7);
                 auditDir = Path.Combine(BepInEx.Paths.GameRootPath, "MiSide-KR-PeaceMode", "dev_output", "_claude_build", "audit", sp[1]);
                 Directory.CreateDirectory(auditDir);
                 auditCsv = new StringBuilder("n,t,dt,label,clip,motion,act,posed,fade,anim,camx,camy,camz,cfx,cfy,cfz,px,py,pz,phx,phy,phz,fx,fy,fz,diff,touch,props,look,shapes");
@@ -86,7 +87,7 @@ namespace MiSidePeaceMode
             foreach (var t in auditT) AuditV(t != null ? t.position : Vector3.zero);
             auditCsv.Append('\n');
             auditFrame++;
-            if (Time.time >= auditNext && fadeVal < 0.9f) { auditNext = Time.time + 0.4f; AuditPicture(); }
+            if (auditPics && Time.time >= auditNext && fadeVal < 0.9f) { auditNext = Time.time + 0.4f; AuditPicture(); }
         }
 
         string devLook;
