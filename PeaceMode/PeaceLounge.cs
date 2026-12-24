@@ -24,7 +24,7 @@ namespace MiSidePeaceMode
         Transform sofaT, tvT;
         bool lounging;
         LoungeKind loungeKind;
-        GameObject loungeRoot, loungeScreen, loungeBook;
+        GameObject loungeRoot, loungeScreen;
         Light loungeTvLight;
         AudioSource loungeTvSound;
         ObjectAnimationPlayer loungeSit;
@@ -127,8 +127,7 @@ namespace MiSidePeaceMode
                 StageView(null);
                 if (loungeKind == LoungeKind.Rest) SleepFace(false);
                 TvOn(false);
-                if (loungeBook != null) UnityEngine.Object.Destroy(loungeBook);
-                loungeBook = null;
+                StopSeated();
                 seatHips = Vector3.zero;
                 ReleaseClip();
                 var toTv = ToTv;
@@ -217,26 +216,6 @@ namespace MiSidePeaceMode
             if (loungeTvLight != null) loungeTvLight.color = Color.Lerp(c, Color.white, 0.4f);
         }
 
-        // ---- a small book in her hands ----
-
-        GameObject MakeBook()
-        {
-            var hand = mitaBody != null ? Util.FindDeep(mitaBody, "RightItem") : null;
-            if (hand == null) return null;
-            var book = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            book.name = "PeaceBook";
-            UnityEngine.Object.Destroy(book.GetComponent<Collider>());
-            // (a cover from the house's own books)
-            var shelf = Util.FindPath("HouseGame Tamagotchi>House>Main>Books1");
-            var sr = shelf != null ? shelf.GetComponent<MeshRenderer>() : null;
-            if (sr != null && sr.sharedMaterial != null) book.GetComponent<MeshRenderer>().material = sr.sharedMaterial;
-            book.transform.SetParent(hand, false);
-            book.transform.localPosition = new Vector3(0.02f, 0.06f, 0.05f);
-            book.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
-            book.transform.localScale = new Vector3(0.15f, 0.025f, 0.21f);
-            return book;
-        }
-
         // ---- her own time on the sofa: now and then, when she's free in the daytime, she reads, watches TV or dozes
         // there by herself for a few minutes; you can sit down next to her from her menu ----
         float nextSofa = -1f;
@@ -290,7 +269,8 @@ namespace MiSidePeaceMode
             sofaLegs = true;
             uprightFront = Vector3.zero;   // (a sitting pelvis doesn't point forward: that correction turned her sideways)
             seatHips = mitaFloor + Vector3.up * LoungeHipsUp - toTv * LoungeHipsBack;
-            var clip = Clip(kind == LoungeKind.Read ? "Mita Eating" : "Mita Sit Idle")   // (HalfSleep sat her sideways with her back to you)
+            // (reading had the eating clip under it: every three seconds she put the book to her mouth. See PeaceRead)
+            var clip = Clip("Mita Sit Idle")   // (HalfSleep sat her sideways with her back to you)
                        ?? Clip("Mita SitIdle") ?? Clip("Mita Sit Idle");
             if (clip != null) { HoldClip(clip); CutToHeld(); }
             SettleCloth();
@@ -299,8 +279,8 @@ namespace MiSidePeaceMode
             // how far her face is off the TV (her eyes decide: her look is off meanwhile, so her head follows her body)
             try { mitaLook?.Activation(false); } catch { }
             After(0.12f, () => AlignSeated(toTv));
-            After(2f, () => { AlignSeated(toTv, 25f); try { if (seatHips != Vector3.zero) mitaLook?.Activation(kind != LoungeKind.Rest); } catch { } });
-            if (kind == LoungeKind.Read && loungeBook == null) loungeBook = MakeBook();
+            After(2f, () => { AlignSeated(toTv, 25f); try { if (seatHips != Vector3.zero) mitaLook?.Activation(kind == LoungeKind.Tv); } catch { } });
+            StartSeated(kind);
             Plugin.Log.LogInfo($"[lounge] {kind}: she sits at {mitaFloor} ({clip?.name})");
         }
 
@@ -326,8 +306,7 @@ namespace MiSidePeaceMode
         {
             SleepFace(false);
             if (!lounging) TvOn(false);
-            if (loungeBook != null) UnityEngine.Object.Destroy(loungeBook);
-            loungeBook = null;
+            StopSeated();
             seatHips = Vector3.zero;
             ReleaseClip();
             var toTv = ToTv;
@@ -345,11 +324,12 @@ namespace MiSidePeaceMode
 
         public void DevLounge(string what)
         {
-            if (what == "alone")
+            if (what.StartsWith("alone"))   // alone [tv|read|rest]
             {
                 // (whatever she's doing - a meal waiting, cooking - she drops it for the test)
                 if (activity != MitaActivity.Free) { Plugin.Log.LogInfo("[lounge] (dev) she stops " + activity); EndRoutine(); }
                 TryGoToSofa(true);
+                if (what.EndsWith("read")) sofaKind = LoungeKind.Read; else if (what.EndsWith("tv")) sofaKind = LoungeKind.Tv; else if (what.EndsWith("rest")) sofaKind = LoungeKind.Rest;
                 return;
             }
             if (what.StartsWith("cal "))

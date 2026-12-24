@@ -12,7 +12,7 @@ namespace MiSidePeaceMode
     {
         public const string Guid = "kr.miside.peacemode";
         public const string Name = "MiSide Peace Mode";
-        public const string Version = "1.1.5";
+        public const string Version = "1.1.6";
 
         internal static new ManualLogSource Log;
         internal static Harmony Harmony;

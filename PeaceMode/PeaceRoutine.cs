@@ -87,6 +87,8 @@ namespace MiSidePeaceMode
             if (tx != null) tx.text = t;
         }
 
+        float walkOverAt;   // since when the game no longer moves her on a walk of ours
+
         // called with the other checks while she is free and nothing else is going on
         void TickRoutine(bool calm)
         {
@@ -118,6 +120,17 @@ namespace MiSidePeaceMode
                     if (!walking) break;   // still saying what she's going to do
                     var d = mitaBody != null ? mitaBody.position - walkTo : Vector3.zero; d.y = 0;
                     bool there = d.magnitude < 0.45f;
+                    // (the game's walk ends a little before the spot, or at once when she starts close to it: she stood there
+                    // for up to 40 s waiting to be nearer)
+                    bool walks = true;
+                    try { walks = mita == null || mita.nma == null || mita.nma.enabled; } catch { }
+                    if (walks) walkOverAt = now;
+                    else if (now - walkOverAt > 0.6f)
+                    {
+                        walkOverAt = now;
+                        if (d.magnitude < 1.3f) there = true;
+                        else { Plugin.Log.LogInfo($"[day] her walk ended {d.magnitude:0.0} m short: on again"); float until = activityUntil; WalkMita(walkTo, null); activityUntil = until; break; }
+                    }
                     if (DevRunner.Active && now >= nextWalkLog)
                     {
                         nextWalkLog = now + 1f;
@@ -180,16 +193,17 @@ namespace MiSidePeaceMode
         // event fired straight away, before the agent had a path (she jumped to the stove / the bed)
         [HideFromIl2Cpp] void WalkMita(Vector3 to, Action arrived)
         {
-            if (mita == null || mitaBody == null) { arrived(); return; }
+            if (mita == null || mitaBody == null) { arrived?.Invoke(); return; }
             if (walkTarget == null) walkTarget = new GameObject("PeaceWalkTarget");
             walkTarget.transform.position = to;
             walkTo = to;
+            walkOverAt = Time.time;
             walkId++;
             activityUntil = Time.time + 40f;
             HoldAddon(true);
             if (mita.nma != null) { mita.nma.enabled = true; try { mita.nma.isStopped = false; } catch { } }
             try { mita.AiWalkToTarget(walkTarget.transform); walking = true; Plugin.Log.LogInfo($"[day] Mita walks to {to} ({activity})"); }
-            catch (Exception e) { Plugin.Log.LogWarning("[day] walk: " + e.Message); arrived(); }
+            catch (Exception e) { Plugin.Log.LogWarning("[day] walk: " + e.Message); arrived?.Invoke(); }
         }
 
         void OnReachedStove()

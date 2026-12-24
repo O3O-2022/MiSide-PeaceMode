@@ -31,7 +31,7 @@ namespace MiSidePeaceMode
             // (with the feelings of PeaceMotionMore.cs)
             ["glad"]     = new[] { ("SmileMiddle", 50f), ("EyeBrowsUp", 25f) },
             ["smirk"]    = new[] { ("SmileTricky", 65f), ("EyesSquints", 25f), ("EyeBrowLeftUp", 45f) },
-            ["sad"]      = new[] { ("AnnoyMiddle", 55f), ("EyeBrowsUp", 100f), ("EyesSquints", 40f) },
+            ["sad"]      = new[] { ("AnnoyMiddle", 85f), ("EyeBrowsUp", 100f), ("Blink", 28f) },   // (squinting, she looked cross)
             ["sulk"]     = new[] { ("PuffCheeks", 100f), ("AnnoySmall", 90f), ("EyesSquints", 35f), ("EyeBrowsDown", 60f) },
             ["cross"]    = new[] { ("AnnoyBig", 45f), ("EyesAngry", 90f), ("EyeBrowsDown", 100f) },
             ["yawn"]     = new[] { ("O", 75f), ("CozyBlink", 100f), ("EyeBrowsUp", 60f) },

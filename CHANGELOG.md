@@ -1,5 +1,16 @@
 # 변경 내역 · Changelog
 
+## v1.1.6 (2026-12-24)
+
+**고친 것 · Fixed**
+- **소파에서 책 읽기**: 몇 초마다 책을 입에 갖다 대던 동작 대신, 펼친 책을 두 손으로 들고 읽으며 가끔 책장을 넘김 · **Reading on the sofa**: she put the book to her mouth every few seconds; now she holds an open book in both hands, reads along the lines and turns a page now and then
+- **소파에서 TV 보기 · 졸기**: 공중에 떠 있던 손을 허벅지와 무릎 위에 둠 · **TV and dozing on the sofa**: her hands rest on her thighs or in her lap instead of hanging in the air
+- 소파 · 부엌 · 침대 바로 앞에서 최대 40초 동안 가만히 서 있던 문제 · She could stand still for up to 40 seconds right in front of the sofa, the stove or the bed
+- **사진 포즈**: 진짜 브이, 두 팔을 번쩍 든 만세, 턱에 손가락을 댄 생각하는 척, 손을 모은 수줍은 포즈 · **Photo poses**: a real V sign, arms thrown up, a finger on her chin, hands together when shy
+- **장난**: 등 뒤에서 두 손을 맞잡음 · **Teasing**: her hands really meet behind her back
+- 밀라의 가디건 어깨가 찢어져 까만 구멍이 보이던 문제 · Mila's cardigan tore open at the shoulders (black holes)
+- 슬픈 얼굴이 화난 것처럼 보이던 문제 · Her sad face looked cross
+
 ## v1.1.5 (2026-12-24)
 
 **고친 것 · Fixed**

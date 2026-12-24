@@ -35,6 +35,7 @@ namespace MiSidePeaceMode
     {
         public string Side;
         public float[][] Bend;            // index .. little: how far each joint has bent by then (degrees from the flat hand)
+        public float[] Splay;             // how far each finger points off to the little finger's side (degrees; null: as it grows)
         public Vector3[] Thumb;           // its three joints: x to the little finger, y along the fingers, z out of the palm; null: left alone
         public float Delay = 0.05f;
         public List<(float t, float w)> On;   // when (null: all along)
@@ -51,6 +52,10 @@ namespace MiSidePeaceMode
         static void Grip(Motion m, string side, float[] index, float[] rest, Vector3[] thumb)
             => m.Grips.Add(new HandGrip { Side = side, Bend = new[] { index, rest, rest, rest }, Thumb = thumb, Delay = side == "R" ? 0.05f : 0.08f });
 
+        // two fingers out and apart, the others folded under the thumb
+        static void VSign(Motion m, string side)
+            => m.Grips.Add(new HandGrip { Side = side, Bend = new[] { new[] { 2f, 5f, 8f }, new[] { 2f, 5f, 8f }, BFist, BFist }, Splay = new[] { -15f, 13f, 0f, 0f },
+                                          Thumb = new[] { new Vector3(0.1f, 0.7f, 0.7f), new Vector3(0.75f, 0.45f, 0.55f), new Vector3(0.95f, 0.2f, 0.1f) } });
         static void FullFist(Motion m, string side) => Grip(m, side, BFist, BFist, TFist);
         static void FlatHand(Motion m, string side) => Grip(m, side, BFlat, BFlat, TSoft);
         static void SoftHand(Motion m, string side) => Grip(m, side, BSoft, BSoft, TSoft);
@@ -110,7 +115,8 @@ namespace MiSidePeaceMode
                     if (root == null || wrist == null) continue;
                     // each finger a little out of the palm's middle line, as it grows; bent ones come together
                     float bent = Mathf.Clamp01(grip.Bend[f][1] / 120f);
-                    var flat = Vector3.ProjectOnPlane(Vector3.Lerp((root.position - wrist.position).normalized, along, 0.55f + 0.45f * bent), palm).normalized;
+                    var flat = Vector3.ProjectOnPlane(Vector3.Lerp((root.position - wrist.position).normalized, along, grip.Splay != null ? 1f : 0.55f + 0.45f * bent), palm).normalized;
+                    if (grip.Splay != null) { float sp = grip.Splay[f] * Mathf.Deg2Rad; flat = (flat * Mathf.Cos(sp) + across * Mathf.Sin(sp)).normalized; }
                     for (int j = 0; j < 3; j++)
                     {
                         var b = MotionBone(Fingers4[f] + (j + 1) + "_" + grip.Side);

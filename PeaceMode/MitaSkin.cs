@@ -29,6 +29,10 @@ namespace MiSidePeaceMode
         Transform hipsSrc, hipsDst;
         float hipsScale = 1f;
 
+        // Mila's sleeves: bones round her shoulder that share out the roll of the upper arm (the base Mita has none). Left on
+        // the arm they took all of it, and with her arms down her cardigan tore open at the shoulders.
+        class ArmTwist { public Transform Shoulder, Arm; public Quaternion ArmBind; public Vector3 Along; public readonly List<(Transform t, Quaternion rel, float roll)> Bones = new List<(Transform, Quaternion, float)>(); }
+        readonly List<ArmTwist> twists = new List<ArmTwist>();
         public int MatchedBones => bones.Count;
         public bool OwnAnimator { get; private set; }
         public int MatchedShapes => shapes.Count;
@@ -197,6 +201,20 @@ namespace MiSidePeaceMode
                     skin.hipsScale = Mathf.Abs(bs.pos.y) > 0.0001f ? bd.pos.y / bs.pos.y : 1f;
                 }
             }
+            foreach (var side in new[] { ("Left", "L"), ("Right", "R") })
+            {
+                Transform Get(string n) { foreach (var x in inst.GetComponentsInChildren<Transform>(true)) if (x.name == n && boneSet.Contains(x.Pointer)) return x; return null; }
+                Transform sh = Get(side.Item1 + " shoulder"), arm = Get(side.Item1 + " arm"), el = Get(side.Item1 + " elbow"), t1 = Get("ShoulderTwist " + side.Item2);
+                if (sh == null || arm == null || el == null || t1 == null) continue;
+                if (!bindDst.TryGetValue(sh.Pointer, out var bSh) || !bindDst.TryGetValue(arm.Pointer, out var bArm) || !bindDst.TryGetValue(el.Pointer, out var bEl)) continue;
+                var tw = new ArmTwist { Shoulder = sh, Arm = arm, ArmBind = Quaternion.Inverse(bSh.rot) * bArm.rot, Along = Quaternion.Inverse(bArm.rot) * (bEl.pos - bArm.pos).normalized };
+                foreach (var (n, roll) in new[] { ("ShoulderTwist ", 0f), ("ShoulderTwist2 ", 0.35f), ("ShoulderTwist3 ", 0.7f) })
+                {
+                    var t = Get(n + side.Item2);
+                    if (t != null && bindDst.TryGetValue(t.Pointer, out var bT)) tw.Bones.Add((t, Quaternion.Inverse(bArm.rot) * bT.rot, roll));
+                }
+                skin.twists.Add(tw);
+            }
 #if DEVTOOLS
             {
                 var armInfo = new List<string>();
@@ -294,6 +312,15 @@ namespace MiSidePeaceMode
             {
                 if (src == null || dst == null) continue;
                 dst.rotation = dstRot * (invSrc * src.rotation) * fix;
+            }
+            foreach (var tw in twists)
+            {
+                if (tw.Arm == null || tw.Shoulder == null) continue;
+                // the arm as it would be brought there without rolling, and as much of its real roll as each bone takes
+                var bind = tw.Shoulder.rotation * tw.ArmBind;
+                var full = tw.Arm.rotation;
+                var plain = Quaternion.FromToRotation(bind * tw.Along, full * tw.Along) * bind;
+                foreach (var (t, rel, roll) in tw.Bones) if (t != null) t.rotation = Quaternion.Slerp(plain, full, roll) * rel;
             }
             foreach (var (dst, di, src, si) in shapes)
                 if (dst != null && src != null) dst.SetBlendShapeWeight(di, src.GetBlendShapeWeight(si));

@@ -172,6 +172,10 @@ namespace MiSidePeaceMode
             // teasing: her hands behind her, leaning in to you, a wink
             var te = new Motion { Name = "@tease", Length = 2.6f, FadeIn = 0.28f, FadeOut = 0.6f };
             Arms(te, 3f, 0.04f, (0f, DownU, DownF), (0.5f, V(0.3f, -0.82f, -0.48f), V(-0.42f, -0.8f, -0.42f)), (2f, V(0.3f, -0.82f, -0.48f), V(-0.42f, -0.8f, -0.42f)));
+            // (one hand holding the other's wrist behind her)
+            Hand(te, "R", "Hips", V(0f, 0.06f, -0.17f), V(-0.8f, -0.6f, 0f), V(0f, 0f, -1f), 0f, 0f, 0.55f, 1f, 2f, 1f, 2.4f, 0f);
+            Hand(te, "L", "Hips", V(0.02f, 0.03f, -0.2f), V(-0.8f, -0.55f, -0.1f), V(0f, 0.1f, 1f), 0f, 0f, 0.6f, 1f, 2f, 1f, 2.4f, 0f);
+            SoftHand(te, "R"); SoftHand(te, "L");
             Turn(te, "Spine", R, 0f, 0f, 0.55f, 9f, 1.7f, 7f, 2.2f, 2f).Spring(3f, 0.75f);
             Turn(te, "Head", R, 0f, 0f, 0.55f, -8f, 1.7f, -6f, 2.2f, -1f).Late(0.05f);
             Turn(te, "Head", F, 0f, 0f, 0.6f, 9f, 1.7f, 7f, 2.2f, 0f).Late(0.08f).Spring(3f, 0.7f);

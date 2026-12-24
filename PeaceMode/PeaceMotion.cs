@@ -350,33 +350,44 @@ namespace MiSidePeaceMode
             Aim(hi, "Right elbow", "Right wrist", (0f, ForearmUpR));
             Turn(hi, "Head", F, 0f, -8f);
 
-            // a V by her face: the hand up near her cheek, two fingers out
+            // a V by her face: the hand up near her cheek, two fingers out, the others folded under her thumb
             var v = Pose("@pose_v");
             Aim(v, "Right arm", "Right elbow", (0f, new Vector3(0.5f, -0.55f, 0.5f)));
             Aim(v, "Right elbow", "Right wrist", (0f, new Vector3(-0.25f, 1f, 0.3f)));
-            Straighten(v, 1f, "IndexFinger1_R", "IndexFinger2_R", "IndexFinger3_R", "MiddleFinger1_R", "MiddleFinger2_R", "MiddleFinger3_R");
-            Spread(v, "IndexFinger1_R", "R", 11f);
-            Spread(v, "MiddleFinger1_R", "R", -7f);
+            Hand(v, "R", null, Vector3.zero, new Vector3(-0.12f, 1f, 0.1f), new Vector3(-0.1f, 0.1f, 1f));
+            VSign(v, "R");
             Turn(v, "Head", F, 0f, -10f);
             Turn(v, "Head", U, 0f, 6f);
 
+            // both arms thrown up
             var hands = Pose("@pose_cheer");
-            Aim(hands, "Right arm", "Right elbow", (0f, new Vector3(0.55f, -0.6f, 0.45f)));
-            Aim(hands, "Right elbow", "Right wrist", (0f, new Vector3(-0.05f, 1f, 0.45f)));
-            Aim(hands, "Left arm", "Left elbow", (0f, new Vector3(-0.55f, -0.6f, 0.45f)));
-            Aim(hands, "Left elbow", "Left wrist", (0f, new Vector3(0.05f, 1f, 0.45f)));
+            foreach (var (side, x) in new[] { ("Right", 1f), ("Left", -1f) })
+            {
+                Aim(hands, side + " arm", side + " elbow", (0f, new Vector3(0.62f * x, 0.75f, 0.12f)));
+                Aim(hands, side + " elbow", side + " wrist", (0f, new Vector3(0.12f * x, 1f, 0.08f)));
+                Turn(hands, side + " shoulder", F, 0f, 8f * x);
+            }
             Turn(hands, "Head", F, 0f, 6f);
 
+            // hello with both hands, beside her shoulders
             var both = Pose("@pose_both");
-            Aim(both, "Right arm", "Right elbow", (0f, ArmUpR));
-            Aim(both, "Right elbow", "Right wrist", (0f, ForearmUpR));
-            Aim(both, "Left arm", "Left elbow", (0f, new Vector3(-ArmUpR.x, ArmUpR.y, ArmUpR.z)));
-            Aim(both, "Left elbow", "Left wrist", (0f, new Vector3(-ForearmUpR.x, ForearmUpR.y, ForearmUpR.z)));
+            Aim(both, "Right arm", "Right elbow", (0f, new Vector3(0.55f, -0.6f, 0.45f)));
+            Aim(both, "Right elbow", "Right wrist", (0f, new Vector3(-0.05f, 1f, 0.45f)));
+            Aim(both, "Left arm", "Left elbow", (0f, new Vector3(-0.55f, -0.6f, 0.45f)));
+            Aim(both, "Left elbow", "Left wrist", (0f, new Vector3(0.05f, 1f, 0.45f)));
+            Turn(both, "Head", F, 0f, -5f);
 
+            // a finger to her chin, the other hand under that elbow (as @think, held)
             var chin = Pose("@pose_chin");
-            Aim(chin, "Right arm", "Right elbow", (0f, new Vector3(0.25f, -0.8f, 0.4f)));
-            Aim(chin, "Right elbow", "Right wrist", (0f, new Vector3(-0.45f, 0.8f, 0.4f)));
-            Turn(chin, "Head", F, 0f, -9f);
+            Aim(chin, "Right arm", "Right elbow", (0f, V(0.2f, -0.78f, 0.6f)));
+            Aim(chin, "Right elbow", "Right wrist", (0f, V(-0.42f, 0.86f, 0.3f)));
+            Aim(chin, "Left arm", "Left elbow", (0f, V(-0.3f, -0.72f, 0.62f)));
+            Aim(chin, "Left elbow", "Left wrist", (0f, V(0.86f, 0f, 0.5f)));
+            Hand(chin, "R", "Head", V(0.03f, -0.03f, 0.09f), V(-0.12f, 1f, -0.12f), V(-0.9f, -0.1f, -0.4f)).Tip = "IndexFinger3";
+            Grip(chin, "R", BPoint, BFist, TFist);
+            Hand(chin, "L", "Right elbow", V(0.03f, -0.04f, 0.035f), V(-0.95f, 0.1f, 0.3f), V(0f, 1f, 0.1f));
+            SoftHand(chin, "L");
+            Turn(chin, "Head", F, 0f, 8f);
             Turn(chin, "Head", R, 0f, -4f);
 
             var ptilt = Pose("@pose_tilt");
@@ -388,8 +399,11 @@ namespace MiSidePeaceMode
             Turn(pshy, "Head", U, 0f, 12f);
             Turn(pshy, "Head", F, 0f, -6f);
             Turn(pshy, "Spine", R, 0f, 4f);
+            Arms(pshy, 3f, 0.04f, (0f, ChestU, ChestF));
+            Clasp(pshy, -0.02f);
 
             BuildMore(d);
+            BuildRead(d);
             return d;
         }
     }
@@ -494,6 +508,7 @@ namespace MiSidePeaceMode
         void TickMotion()
         {
             bool moving = motionPlay != null || motionFading.Count > 0;
+            TickSeated();
             if (!CanMove) { legsHeld = false; feetW = 0f; feetOn = false; carryX = carryZ = default; motionFading.Clear(); motionPlay = null; if (motion != null) EndMotion(); return; }
             // (standing about: her idle sways her whole body, feet and all, a few cm over the floor)
             bool stands = moving || (activity == MitaActivity.Free && !posed && !cardGame && !tvGame && !GameRunning && heldClip == null && Time.time > gestureUntil + 0.3f) || (showcasing && Time.time > gestureUntil + 0.3f);
