@@ -30,6 +30,8 @@ namespace MiSidePeaceMode
             return w;
         }
         public readonly List<MotionTrack> Tracks = new List<MotionTrack>();
+        public readonly List<HandTrack> Hands = new List<HandTrack>();   // hands put on something (PeaceHands)
+        public readonly List<HandGrip> Grips = new List<HandGrip>();
         public readonly List<(float t, string look)> Looks = new List<(float, string)>();   // more than the story's faces show (PeaceFace)
         public readonly List<(float t, string face)> Faces = new List<(float, string)>();   // her face with it (a line's own face goes first)
     }
@@ -107,8 +109,9 @@ namespace MiSidePeaceMode
         public readonly Motion M;
         public readonly float Start;
         public float StopAt = -1f;        // something else took over: from here it only fades
+        public readonly MotionSpring[] Hs, Gs;   // hands, grips
         public readonly MotionSpring[] S, Sy, Sz;   // (y, z: only what is moved, not turned)
-        public MotionPlay(Motion m, float start) { M = m; Start = start; S = new MotionSpring[m.Tracks.Count]; Sy = new MotionSpring[m.Tracks.Count]; Sz = new MotionSpring[m.Tracks.Count]; }
+        public MotionPlay(Motion m, float start) { M = m; Start = start; S = new MotionSpring[m.Tracks.Count]; Sy = new MotionSpring[m.Tracks.Count]; Sz = new MotionSpring[m.Tracks.Count]; Hs = new MotionSpring[m.Hands.Count]; Gs = new MotionSpring[m.Grips.Count]; }
 
         // how much of the motion is asked for at time t (0-1)
         public float Env(float t)
@@ -167,18 +170,6 @@ namespace MiSidePeaceMode
             for (int f = 0; f < 4; f++)
                 for (int j = 2; j <= 3; j++)
                     m.Tracks.Add(new MotionTrack { Bone = Fingers[f] + j + "_" + side, Straight = true, Amount = amount * (1f - 0.08f * f), Delay = 0.08f + 0.03f * f });
-        }
-
-        // fingers bent towards the palm: a loose fist
-        static void Fist(Motion m, string side, float deg)
-        {
-            for (int f = 0; f < 4; f++)
-                for (int j = 1; j <= 3; j++)
-                {
-                    var tr = new MotionTrack { Bone = Fingers[f] + j + "_" + side, Palm = side, Curl = true, Delay = 0.04f + 0.02f * f };
-                    tr.Angles.Add((0f, deg * (j == 1 ? 0.8f : 1f) * (1f + 0.06f * f)));
-                    m.Tracks.Add(tr);
-                }
         }
 
         static void Spread(Motion m, string bone, string side, float deg)
@@ -334,8 +325,7 @@ namespace MiSidePeaceMode
                 (0.9f, new Vector3(-0.58f, -0.5f, 0.5f)), (1.13f, new Vector3(-0.54f, -0.66f, 0.44f)), (1.37f, new Vector3(-0.56f, -0.58f, 0.46f)), (1.8f, new Vector3(-0.5f, -0.7f, 0.4f))).Late(0.03f).Spring(4f, 0.65f);
             Aim(cheer, "Left elbow", "Left wrist", (0f, new Vector3(0.1f, 0.5f, 0.8f)), (0.45f, new Vector3(0f, 1f, 0.36f)), (0.69f, new Vector3(0.1f, 1f, 0.54f)),
                 (0.92f, new Vector3(0f, 1f, 0.36f)), (1.15f, new Vector3(0.1f, 1f, 0.54f)), (1.8f, new Vector3(0.06f, 1f, 0.48f))).Late(0.09f).Spring(4f, 0.6f);
-            Fist(cheer, "R", 28f);
-            Fist(cheer, "L", 28f);
+            foreach (var x in new[] { "R", "L" }) { Hand(cheer, x, null, V(0, 0, 0), V(0.05f, 1f, 0.1f), V(-0.75f, 0f, 0.6f), 0f, 0f, 0.35f, 1f, 1.8f, 1f, 2.2f, 0f); FullFist(cheer, x); }
             Turn(cheer, "Neck1", R, 0f, 0f, 0.14f, 3f, 0.4f, -3f, 0.9f, -1f, 1.8f, 0f);
             Turn(cheer, "Head", F, 0f, 0f, 0.42f, -7f, 0.76f, 6f, 1.1f, -5f, 1.45f, 3f, 1.8f, 0f).Late(0.08f).Spring(4f, 0.65f);
             Turn(cheer, "Head", R, 0f, 0f, 0.16f, 5f, 0.42f, -4f, 0.65f, 2f, 0.88f, -2f, 1.4f, 0f).Late(0.06f);
@@ -344,7 +334,7 @@ namespace MiSidePeaceMode
             foreach (var side in new[] { "R", "L" })
             {
                 float late = side == "R" ? 0f : 0.03f;
-                Shift(cheer, "Foot" + side, (0f, 0f, 0f, 0f), (0.2f, 0f, 0f, 0f), (0.37f + late, 0f, 6.5f, -3f), (0.52f, 0f, 0f, 0f), (0.6f, 0f, 0f, 0f), (0.77f + late, 0f, 4.6f, -2f), (0.92f, 0f, 0f, 0f), (1.85f, 0f, 0f, 0f)).Spring(7f, 0.85f);
+                Shift(cheer, "Foot" + side, (0f, 0f, 0f, 0f), (0.2f, 0f, 0f, 0f), (0.37f + late, 0f, 6.5f, -1.2f), (0.52f, 0f, 0f, 0f), (0.6f, 0f, 0f, 0f), (0.77f + late, 0f, 4.6f, -0.8f), (0.92f, 0f, 0f, 0f), (1.85f, 0f, 0f, 0f)).Spring(7f, 0.85f);
                 Heel(cheer, side, 0f, 0f, 0.16f, 0f, 0.36f, 34f, 0.52f, 4f, 0.6f, 2f, 0.76f, 28f, 0.92f, 3f, 1.2f, 8f, 1.6f, 0f);
             }
             Turn(cheer, "Hips", F, 0f, 0f, 0.36f, 3f, 0.76f, -3.5f, 1.2f, 3f, 1.8f, 0f);
@@ -522,6 +512,9 @@ namespace MiSidePeaceMode
                 if (motionFading[i].Over(Time.time)) motionFading.RemoveAt(i); else ApplyMotion(motionFading[i]);
             if (motionPlay == null) return;
             // (the keys are through: her look comes back while the springs settle)
+#if DEVTOOLS
+            if (DevFreeze >= 0f) { TickMotionFace(Mathf.Min(DevFreeze, Time.time - motionPlay.Start)); ApplyMotion(motionPlay); return; }
+#endif
             if (!motionPlay.M.Hold && Time.time - motionPlay.Start >= motionPlay.M.Length)
             {
                 var last = motionPlay; motionPlay = null;   // (EndMotion must not fade it a second time)
@@ -714,6 +707,9 @@ namespace MiSidePeaceMode
         [HideFromIl2Cpp] void ApplyMotion(MotionPlay play)
         {
             float now = Time.time - play.Start, dt = Time.deltaTime;
+#if DEVTOOLS
+            if (DevFreeze >= 0f) now = Mathf.Min(now, DevFreeze);
+#endif
             var body = mitaBody.rotation;
             for (int k = 0; k < play.M.Tracks.Count; k++)
             {
@@ -766,12 +762,16 @@ namespace MiSidePeaceMode
                     if (next == null) continue;
                     var cur = next.position - b.position;
                     if (cur.sqrMagnitude < 1e-6f) continue;
-                    var want = body * tr.DirAt(t);
+                    // (an arm held up is never quite still)
+                    float a1 = Time.time * 1.7f + k * 1.3f, a2 = Time.time * 1.1f + k * 2.1f;
+                    var want = body * (tr.DirAt(t) + new Vector3(Mathf.Sin(a2) * 0.012f, Mathf.Sin(a1) * 0.018f, Mathf.Sin(a2 * 1.3f) * 0.012f));
                     // (a little past it on arrival: the spring's give)
                     b.rotation = Quaternion.SlerpUnclamped(Quaternion.identity, Quaternion.FromToRotation(cur, want), Mathf.Clamp(w, -0.2f, 1.2f)) * b.rotation;
                 }
                 else b.rotation = Quaternion.AngleAxis(tr.Bone == "Hips" ? w * HipsMore : w, body * tr.Axis) * b.rotation;
             }
+            ApplyGrips(play, now);
+            ApplyHands(play, now);
         }
     }
 }

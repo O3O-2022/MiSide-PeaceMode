@@ -27,6 +27,25 @@ namespace MiSidePeaceMode
             return best;
         }
 
+        public static float DevFreeze = -1f;   // a motion held at this time of it
+        static float Num(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+
+        // hand @pout 0 at|fingers|palm x y z | hand @pout aim "Right arm" x y z (every key after the first): tried while the game runs
+        public void DevHand(string arg)
+        {
+            var q = arg.Split('"');
+            var a = q[0].Trim().Split(' ');
+            if (!Motions.All.TryGetValue(a[0], out var m)) return;
+            if (a[1] == "aim")
+            {
+                var v = q[2].Trim().Split(' '); var d = new Vector3(Num(v[0]), Num(v[1]), Num(v[2])).normalized;
+                foreach (var tr in m.Tracks) if (tr.Aim && tr.Bone == q[1]) for (int i = 1; i < tr.Dirs.Count; i++) tr.Dirs[i] = (tr.Dirs[i].t, d);
+                return;
+            }
+            var h = m.Hands[int.Parse(a[1])]; var x = new Vector3(Num(a[3]), Num(a[4]), Num(a[5]));
+            if (a[2] == "at") h.At = x; else if (a[2] == "fingers") h.Fingers = x; else h.Palm = x;
+        }
+
         public void DevProbe(string arg)
         {
             var sp = arg.Split(' ', 2);

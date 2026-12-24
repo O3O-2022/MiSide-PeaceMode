@@ -40,7 +40,7 @@ namespace MiSidePeaceMode
             ["ponder"]   = new[] { ("AnnoyToLeft", 40f), ("EyeBrowLeftUp", 60f) },
             ["moved"]    = new[] { ("SmileMiddle", 40f), ("EyesWonder", 35f), ("EyeBrowsUp", 90f) },
             ["sigh"]     = new[] { ("O", 22f), ("CozyBlink", 100f), ("EyeBrowsUp", 50f) },
-            ["afraid"]   = new[] { ("AkwardSmile2", 35f), ("EyesWonder", 55f), ("EyeBrowsUp", 100f) },
+            ["afraid"]   = new[] { ("AnnoyMiddle", 60f), ("O", 14f), ("EyesWonder", 70f), ("EyeBrowsUp", 100f) },
             ["pout"]     = new[] { ("PuffCheeks", 100f), ("AnnoySmall", 70f), ("EyesAngry", 45f), ("EyeBrowsDown", 80f) },
         };
         // one mouth at a time: with a mouth of ours the others make way (her lips still move when she talks: A, O)

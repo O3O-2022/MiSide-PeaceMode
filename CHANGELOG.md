@@ -1,5 +1,18 @@
 # 변경 내역 · Changelog
 
+## v1.1.5 (2026-12-24)
+
+**고친 것 · Fixed**
+- **감정 동작의 손**: 손이 공중에 뜨지 않고 턱 · 팔 · 배 · 가슴 · 허리에 실제로 닿고, 손목과 손가락도 제대로 향함 · **Hands in her emotions**: they now really touch her chin, arms, belly, chest or hips instead of hanging in the air, with the wrist and fingers turned the right way
+- **삐침**: 제대로 낀 팔짱 · **Pout**: properly crossed arms
+- **기쁨 · 겁**: 갈고리 같던 손이 꽉 쥔 주먹으로 바뀜 · **Joy, scared**: real fists instead of claw-like hands
+- **화**: 허리에 주먹을 얹음 · **Angry**: fists on her hips
+- **생각**: 손가락을 턱에 대고 반대 손으로 팔꿈치를 받침 · **Think**: a finger on her chin, her elbow in the other hand
+- **으쓱 · 놀람 · 웃음 · 하품 · 감동 · 안도**: 뻣뻣하던 팔과 손을 새로 다듬음 · **Shrug, surprise, laugh, yawn, moved, relief**: stiff arms and hands redone
+- **노래**: 더 크게 몸을 흔들고 중간에 팔을 벌림 · **Singing**: a bigger sway, and she opens her arms now and then
+- 자세를 잡고 있을 때도 팔과 손가락이 조금씩 움직임 · Her arms and fingers are never frozen while she holds a pose
+- 겁먹은 얼굴이 웃는 것처럼 보이던 문제 · Her scared face looked like a smile
+
 ## v1.1.4 (2026-12-24)
 
 **새로운 것 · New**

@@ -20,6 +20,7 @@ namespace MiSidePeaceMode
 
         static readonly string ConfigDir = BepInEx.Paths.ConfigPath;
         Queue<string> commands;
+        float liveSince;
         float waitUntil, waitIdleUntil;
         bool waitReady, waitImports;
         Dictionary<string, byte[]> saveSnapshot;
@@ -1508,6 +1509,25 @@ namespace MiSidePeaceMode
                     break;
                 }
                 case "motion": PeaceDirector.Instance?.DevMotion(arg); break;   // motion @nod: one of our own animations (PeaceMotion)
+                case "hand": PeaceDirector.Instance?.DevHand(arg); break;   // hand @pout 0 at x y z (see DevHand)
+                case "freeze": PeaceDirector.DevFreeze = arg == "off" ? -1f : float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;   // freeze <s>|off: our motions held at that time
+                case "live":   // live <s>: runs whatever is put into peacemode_live.txt, until nothing came for that long
+                {
+                    var lf = Path.Combine(ConfigDir, "peacemode_live.txt");
+                    if (liveSince <= 0f) { liveSince = Time.realtimeSinceStartup; Plugin.Log.LogInfo("[dev] live: waiting"); }
+                    var next = new List<string>();
+                    if (File.Exists(lf))
+                    {
+                        try { foreach (var l in File.ReadAllLines(lf)) if (l.Trim().Length > 0) next.Add(l.Trim()); File.Delete(lf); liveSince = 0f; } catch { next.Clear(); }
+                    }
+                    if (liveSince > 0f && Time.realtimeSinceStartup - liveSince > float.Parse(arg)) break;
+                    next.Add("live " + arg);
+                    var old = commands.ToArray(); commands.Clear();
+                    foreach (var l in next) commands.Enqueue(l);
+                    foreach (var l in old) commands.Enqueue(l);
+                    waitUntil = Time.realtimeSinceStartup + 0.25f; requeued = next.Count == 1;
+                    break;
+                }
                 case "sfxdump":   // sfxdump name,name: those sounds as wav files (sfx_<name>.wav), to compare them
                 {
                     foreach (var want in arg.Split(','))

@@ -57,7 +57,7 @@ namespace MiSidePeaceMode
             // glad 2: her hands together before her chest, up on her toes once
             var g2 = new Motion { Name = "@cheer2", Length = 2.5f, FadeIn = 0.28f, FadeOut = 0.6f };
             Arms(g2, 3f, 0.04f, (0f, DownU, DownF), (0.5f, ChestU, ChestF), (1.9f, ChestU, ChestF));
-            Fist(g2, "R", 12f); Fist(g2, "L", 12f);
+            Clasp(g2, 0f, 0f, 0f, 0.5f, 1f, 1.9f, 1f, 2.3f, 0f);
             Shrug(g2, 0f, 0f, 0.5f, 5f, 0.9f, 2.5f, 1.9f, 2f);
             Turn(g2, "Head", F, 0f, 0f, 0.55f, -8f, 1.2f, -5f, 1.9f, -7f).Late(0.08f).Spring(3f, 0.7f);
             Shift(g2, "Hips", (0f, 0f, 0f, 0f), (0.25f, 0f, -1.8f, 0f), (0.55f, 0f, 2.2f, 0f), (0.95f, -0.8f, -0.6f, 0f), (1.9f, 0.6f, -0.3f, 0f));
@@ -70,7 +70,7 @@ namespace MiSidePeaceMode
             var g3 = new Motion { Name = "@cheer3", Length = 2.4f, FadeIn = 0.2f, FadeOut = 0.55f };
             var up = (V(0.42f, -0.8f, 0.42f), V(-0.12f, 0.92f, 0.45f)); var lo = (V(0.4f, -0.86f, 0.36f), V(-0.12f, 0.72f, 0.62f));
             Arms(g3, 4f, 0.05f, (0f, DownU, DownF), (0.36f, up.Item1, up.Item2), (0.6f, lo.Item1, lo.Item2), (0.84f, up.Item1, up.Item2), (1.08f, lo.Item1, lo.Item2), (1.32f, up.Item1, up.Item2), (1.8f, lo.Item1, lo.Item2));
-            Fist(g3, "R", 27f); Fist(g3, "L", 27f);
+            foreach (var x in new[] { "R", "L" }) { Hand(g3, x, null, V(0, 0, 0), V(-0.12f, 1f, 0.2f), V(-0.85f, 0.05f, -0.5f), 0f, 0f, 0.3f, 1f, 1.9f, 1f, 2.3f, 0f); FullFist(g3, x); }
             Shrug(g3, 0f, 0f, 0.36f, 6f, 0.6f, 2f, 0.84f, 5f, 1.08f, 2f, 1.8f, 2f);
             Turn(g3, "Head", F, 0f, 0f, 0.4f, -5f, 0.85f, 5f, 1.35f, -4f, 1.8f, 0f).Late(0.07f).Spring(3.5f, 0.7f);
             Shift(g3, "Hips", (0f, 0f, 0f, 0f), (0.16f, 0f, -3.5f, 0f), (0.38f, 0f, 2f, 0f), (0.6f, 0f, -3f, 0f), (0.86f, 0f, 1.6f, 0f), (1.1f, 0f, -2f, 0f), (1.5f, 0f, 0f, 0f));
@@ -85,8 +85,10 @@ namespace MiSidePeaceMode
             Turn(su, "Spine", R, 0f, 0f, 0.18f, -5f, 1.1f, -3f, 1.7f, 0f).Spring(5f, 0.7f);
             Shrug(su, 0f, 0f, 0.16f, 9f, 1.0f, 6f, 1.6f, 0f);
             Arm(su, "R", 4.5f, 0.02f, (0f, DownU, DownF), (0.28f, MouthU, MouthF), (1.3f, MouthU, MouthF), (1.9f, ChestU, ChestF));
-            Arm(su, "L", 4f, 0.05f, (0f, DownU, DownF), (0.3f, V(0.35f, -0.88f, 0.2f), V(0.15f, 0.1f, 0.9f)), (1.3f, V(0.33f, -0.9f, 0.16f), V(0.1f, -0.2f, 0.9f)), (1.9f, DownU, DownF));
-            OpenHand(su, "R", 0.5f); OpenHand(su, "L", 0.6f);
+            Arm(su, "L", 4f, 0.05f, (0f, DownU, DownF), (0.32f, ChestU, ChestF), (1.4f, ChestU, ChestF), (2.0f, DownU, DownF));
+            Hand(su, "R", "Head", V(0.03f, -0.075f, 0.1f), V(-0.62f, 0.75f, -0.1f), V(-0.2f, -0.05f, -1f), 0f, 0f, 0.3f, 1f, 1.3f, 1f, 1.7f, 0f);
+            Hand(su, "L", "Chest", V(0.02f, 0.0f, 0.15f), V(-0.85f, 0.5f, 0.05f), V(0f, 0f, -1f), 0f, 0f, 0.34f, 1f, 1.5f, 1f, 2.0f, 0f);
+            FlatHand(su, "R"); FlatHand(su, "L");
             Turn(su, "Head", R, 0f, 0f, 0.16f, -6f, 1.0f, -3f, 1.6f, 1f).Spring(5f, 0.7f);
             Shift(su, "Hips", (0f, 0f, 0f, 0f), (0.2f, 0f, 0.4f, -3f), (1.1f, 0f, -0.6f, -2f), (1.8f, 0f, 0f, 0f)).Spring(4.5f, 0.75f);
             su.Faces.Add((0f, "surprise"));
@@ -99,7 +101,9 @@ namespace MiSidePeaceMode
             Shrug(la, 0f, 0f, 0.4f, 6f, 0.6f, 2f, 0.8f, 6f, 1.0f, 2f, 1.2f, 5f, 1.45f, 2f, 2.1f, 0f);
             Arm(la, "R", 3.5f, 0f, (0f, DownU, DownF), (0.45f, MouthU, MouthF), (1.7f, MouthU, MouthF), (2.2f, ChestU, ChestF));
             Arm(la, "L", 3f, 0.05f, (0f, DownU, DownF), (0.5f, V(0.2f, -0.94f, 0.22f), V(-0.8f, 0.02f, 0.6f)), (2f, V(0.2f, -0.94f, 0.22f), V(-0.76f, -0.06f, 0.62f)));
-            Fist(la, "R", 16f);
+            Hand(la, "R", "Head", V(0.02f, -0.06f, 0.105f), V(-0.72f, 0.65f, -0.05f), V(-0.15f, 0.05f, -1f), 0f, 0f, 0.45f, 1f, 1.7f, 1f, 2.1f, 0f);
+            Hand(la, "L", "Spine", V(0.02f, 0.06f, 0.135f), V(-1f, 0.12f, 0.05f), V(0f, 0f, -1f), 0f, 0f, 0.5f, 1f, 2f, 1f, 2.4f, 0f);
+            SoftHand(la, "R"); FlatHand(la, "L");
             Turn(la, "Head", R, 0f, 0f, 0.4f, 2f, 0.8f, 4f, 1.2f, 1f, 1.8f, -1f).Late(0.05f);
             Turn(la, "Head", F, 0f, 0f, 0.5f, 6f, 1.6f, 4f, 2.2f, 0f).Late(0.07f);
             Shift(la, "Hips", (0f, 0f, 0f, 0f), (0.45f, 1.6f, -1.8f, -0.6f), (0.8f, 1.4f, -1f, -0.5f), (1.2f, 1.2f, -1.8f, -0.5f), (2.1f, 0f, 0f, 0f));
@@ -122,8 +126,12 @@ namespace MiSidePeaceMode
 
             // sulking: her arms crossed, her face turned off, one look back to see if you noticed
             var po = new Motion { Name = "@pout", Length = 3.4f, FadeIn = 0.35f, FadeOut = 0.6f };
-            Arm(po, "R", 3f, 0f, (0f, DownU, DownF), (0.55f, V(0.16f, -0.9f, 0.42f), V(-0.86f, 0.34f, 0.4f)), (2.8f, V(0.16f, -0.9f, 0.42f), V(-0.86f, 0.34f, 0.4f)));
-            Arm(po, "L", 3f, 0.06f, (0f, DownU, DownF), (0.55f, V(0.16f, -0.93f, 0.34f), V(-0.9f, 0.16f, 0.42f)), (2.8f, V(0.16f, -0.93f, 0.34f), V(-0.9f, 0.16f, 0.42f)));
+            Arm(po, "R", 3f, 0f, (0f, DownU, DownF), (0.55f, V(0.24f, -0.82f, 0.52f), V(-0.86f, 0.34f, 0.4f)), (2.8f, V(0.24f, -0.82f, 0.52f), V(-0.86f, 0.34f, 0.4f)));
+            Arm(po, "L", 3f, 0.06f, (0f, DownU, DownF), (0.55f, V(0.24f, -0.82f, 0.52f), V(-0.9f, 0.16f, 0.42f)), (2.8f, V(0.24f, -0.82f, 0.52f), V(-0.9f, 0.16f, 0.42f)));
+            // (the right forearm lies on her, its hand under the other arm; the left one over it, its hand on the right arm)
+            Hand(po, "R", "Chest", V(-0.12f, -0.065f, 0.15f), V(-0.85f, 0.2f, -0.5f), V(0.35f, 0.1f, -0.9f), 0f, 0f, 0.55f, 1f, 2.8f, 1f, 3.2f, 0f);
+            Hand(po, "L", "Chest", V(-0.135f, -0.02f, 0.155f), V(-0.7f, 0.35f, -0.6f), V(0.55f, 0f, -0.8f), 0f, 0f, 0.6f, 1f, 2.8f, 1f, 3.2f, 0f);
+            SoftHand(po, "R"); SoftHand(po, "L");
             Turn(po, "Chest", U, 0f, 0f, 0.5f, 6f, 1.7f, 4f, 2.7f, 5f).Spring(3f, 0.8f);
             Turn(po, "Head", U, 0f, 0f, 0.45f, 17f, 1.5f, 15f, 1.75f, 3f, 2.3f, 3f, 2.5f, 13f).Late(0.05f).Spring(4f, 0.75f);
             Turn(po, "Head", R, 0f, 0f, 0.45f, -5f, 1.6f, -3f, 2.7f, -4f).Late(0.05f);
@@ -135,8 +143,8 @@ namespace MiSidePeaceMode
 
             // angry: fists down by her sides, leaning in, a stamp of her foot
             var an = new Motion { Name = "@angry", Length = 2.5f, FadeIn = 0.18f, FadeOut = 0.6f };
-            Arms(an, 4f, 0.03f, (0f, DownU, DownF), (0.35f, V(0.42f, -0.9f, -0.1f), V(0.12f, -0.9f, 0.4f)), (0.62f, V(0.4f, -0.9f, -0.02f), V(0.12f, -0.94f, 0.3f)), (1.9f, V(0.4f, -0.9f, -0.05f), V(0.12f, -0.9f, 0.4f)));
-            Fist(an, "R", 32f); Fist(an, "L", 32f);
+            Arms(an, 4f, 0.03f, (0f, DownU, DownF), (0.38f, V(0.8f, -0.6f, -0.12f), V(-0.55f, -0.8f, 0.2f)), (1.9f, V(0.8f, -0.6f, -0.12f), V(-0.55f, -0.8f, 0.2f)));
+            foreach (var x in new[] { "R", "L" }) { Hand(an, x, "Hips", V(0.15f, 0.15f, 0.04f), V(-0.55f, -0.7f, 0.45f), V(-0.45f, -0.25f, -0.85f), 0f, 0f, 0.38f, 1f, 1.9f, 1f, 2.3f, 0f); FullFist(an, x); }
             Turn(an, "Spine", R, 0f, 0f, 0.35f, 2f, 0.65f, 6f, 1.9f, 4f).Spring(4f, 0.75f);
             Shrug(an, 0f, 0f, 0.35f, 6f, 0.65f, 3f, 1.9f, 3f);
             Turn(an, "Head", R, 0f, 0f, 0.35f, -3f, 0.66f, 2f, 1.9f, 0f).Late(0.04f).Spring(4f, 0.7f);
@@ -151,7 +159,8 @@ namespace MiSidePeaceMode
             Turn(sl, "Spine", R, 0f, 0f, 1.0f, -4f, 1.8f, -3f, 2.6f, 2f).Spring(2f, 0.85f);
             Shrug(sl, 0f, 0f, 1.0f, 6f, 1.7f, 5f, 2.4f, -2f);
             Arm(sl, "R", 2.4f, 0f, (0f, DownU, DownF), (0.8f, MouthU, MouthF), (1.9f, MouthU, MouthF), (2.7f, DownU, DownF));
-            OpenHand(sl, "R", 0.4f);
+            Hand(sl, "R", "Head", V(0.02f, -0.048f, 0.11f), V(-0.7f, 0.7f, -0.05f), V(-0.15f, 0f, -1f), 0f, 0f, 0.8f, 1f, 1.9f, 1f, 2.4f, 0f);
+            SoftHand(sl, "R");
             Turn(sl, "Head", R, 0f, 0f, 1.0f, -7f, 1.8f, -5f, 2.6f, 4f).Late(0.08f).Spring(2.2f, 0.85f);
             Turn(sl, "Head", F, 0f, 0f, 1.2f, 4f, 2.7f, -4f).Late(0.1f).Spring(2.2f, 0.85f);
             Shift(sl, "Hips", (0f, 0f, 0f, 0f), (1.0f, 1f, 0.6f, 0f), (2.6f, -1f, -1.2f, 0f)).Spring(2f, 0.85f);
@@ -173,9 +182,12 @@ namespace MiSidePeaceMode
 
             // thinking: a finger to her chin, her eyes off to one side
             var th = new Motion { Name = "@think", Length = 3.0f, FadeIn = 0.35f, FadeOut = 0.6f };
-            Arm(th, "R", 3f, 0f, (0f, DownU, DownF), (0.6f, V(0.2f, -0.84f, 0.5f), V(-0.42f, 0.86f, 0.3f)), (2.4f, V(0.2f, -0.84f, 0.5f), V(-0.42f, 0.86f, 0.3f)));
-            Arm(th, "L", 2.6f, 0.08f, (0f, DownU, DownF), (0.65f, V(0.16f, -0.94f, 0.3f), V(-0.86f, 0f, 0.5f)), (2.4f, V(0.16f, -0.94f, 0.3f), V(-0.86f, 0f, 0.5f)));
-            Fist(th, "R", 22f); Straighten(th, 0.8f, "IndexFinger2_R", "IndexFinger3_R");
+            Arm(th, "R", 3f, 0f, (0f, DownU, DownF), (0.6f, V(0.2f, -0.78f, 0.6f), V(-0.42f, 0.86f, 0.3f)), (2.4f, V(0.2f, -0.78f, 0.6f), V(-0.42f, 0.86f, 0.3f)));
+            Arm(th, "L", 2.6f, 0.08f, (0f, DownU, DownF), (0.65f, V(0.3f, -0.72f, 0.62f), V(-0.86f, 0f, 0.5f)), (2.4f, V(0.3f, -0.72f, 0.62f), V(-0.86f, 0f, 0.5f)));
+            Hand(th, "R", "Head", V(0.03f, -0.03f, 0.09f), V(-0.12f, 1f, -0.12f), V(-0.9f, -0.1f, -0.4f), 0f, 0f, 0.6f, 1f, 2.3f, 1f, 2.7f, 0f).Tip = "IndexFinger3";
+            Grip(th, "R", BPoint, BFist, TFist);
+            Hand(th, "L", "Right elbow", V(0.03f, -0.04f, 0.035f), V(-0.95f, 0.1f, 0.3f), V(0f, 1f, 0.1f), 0f, 0f, 0.65f, 1f, 2.3f, 1f, 2.7f, 0f);
+            SoftHand(th, "L");
             Turn(th, "Head", F, 0f, 0f, 0.6f, 8f, 2.2f, 7f).Late(0.06f).Spring(2.8f, 0.8f);
             Turn(th, "Head", U, 0f, 0f, 0.6f, -9f, 1.8f, -8f, 2.2f, 0f).Late(0.06f).Spring(2.8f, 0.8f);
             Turn(th, "Head", R, 0f, 0f, 0.6f, -5f, 1.8f, -4f, 2.2f, 0f).Late(0.06f);
@@ -189,7 +201,9 @@ namespace MiSidePeaceMode
             var mo = new Motion { Name = "@moved", Length = 3.2f, FadeIn = 0.4f, FadeOut = 0.7f };
             Arm(mo, "R", 2.4f, 0f, (0f, DownU, DownF), (0.75f, V(0.24f, -0.9f, 0.32f), V(-0.64f, 0.62f, 0.45f)), (2.5f, V(0.24f, -0.9f, 0.32f), V(-0.64f, 0.62f, 0.45f)));
             Arm(mo, "L", 2.4f, 0.1f, (0f, DownU, DownF), (0.8f, V(0.24f, -0.9f, 0.36f), V(-0.62f, 0.56f, 0.55f)), (2.5f, V(0.24f, -0.9f, 0.36f), V(-0.62f, 0.56f, 0.55f)));
-            OpenHand(mo, "R", 0.5f); OpenHand(mo, "L", 0.5f);
+            Hand(mo, "R", "Chest", V(-0.02f, 0.02f, 0.125f), V(-0.75f, 0.6f, -0.3f), V(0f, -0.3f, -1f), 0f, 0f, 0.75f, 1f, 2.5f, 1f, 3f, 0f);
+            Hand(mo, "L", "Chest", V(-0.01f, 0.0f, 0.165f), V(-0.8f, 0.5f, -0.3f), V(0f, -0.3f, -1f), 0f, 0f, 0.85f, 1f, 2.5f, 1f, 3f, 0f);
+            FlatHand(mo, "R"); FlatHand(mo, "L");
             Turn(mo, "Spine", R, 0f, 0f, 0.8f, -2.5f, 1.6f, 1f, 2.5f, 0f).Spring(2f, 0.85f);
             Shrug(mo, 0f, 0f, 0.8f, 5f, 1.6f, 0f, 2.5f, 1f);
             Turn(mo, "Head", F, 0f, 0f, 0.9f, -9f, 2.5f, -7f).Late(0.1f).Spring(2.2f, 0.8f);
@@ -201,7 +215,8 @@ namespace MiSidePeaceMode
             // relieved: a breath in, a hand on her chest, and all of it out
             var re = new Motion { Name = "@relief", Length = 2.9f, FadeIn = 0.35f, FadeOut = 0.7f };
             Arm(re, "R", 2.6f, 0f, (0f, DownU, DownF), (0.6f, V(0.24f, -0.9f, 0.32f), V(-0.64f, 0.62f, 0.45f)), (2.1f, V(0.24f, -0.9f, 0.32f), V(-0.66f, 0.56f, 0.48f)));
-            OpenHand(re, "R", 0.5f);
+            Hand(re, "R", "Chest", V(-0.02f, 0.02f, 0.125f), V(-0.75f, 0.6f, -0.3f), V(0f, -0.3f, -1f), 0f, 0f, 0.6f, 1f, 2.1f, 1f, 2.6f, 0f);
+            FlatHand(re, "R");
             Turn(re, "Spine", R, 0f, 0f, 0.6f, -3f, 1.35f, 4f, 2.1f, 1.5f).Spring(2.2f, 0.85f);
             Shrug(re, 0f, 0f, 0.6f, 7f, 1.35f, -4f, 2.1f, -1f);
             Turn(re, "Head", R, 0f, 0f, 0.6f, -3f, 1.35f, 5f, 2.1f, 0f).Late(0.08f).Spring(2.4f, 0.8f);
@@ -214,7 +229,7 @@ namespace MiSidePeaceMode
             var sc = new Motion { Name = "@scared", Length = 2.8f, FadeIn = 0.15f, FadeOut = 0.6f };
             var hu = V(0.2f, -0.86f, 0.46f); var hf = V(-0.38f, 0.84f, 0.36f);
             Arms(sc, 4f, 0.03f, (0f, DownU, DownF), (0.35f, hu, hf), (2.1f, hu, hf));
-            Fist(sc, "R", 28f); Fist(sc, "L", 28f);
+            foreach (var x in new[] { "R", "L" }) { Hand(sc, x, "Chest", V(0.045f, 0.125f, 0.15f), V(-0.2f, 1f, 0.05f), V(-0.45f, 0f, -0.9f), 0f, 0f, 0.35f, 1f, 2.1f, 1f, 2.5f, 0f); FullFist(sc, x); }
             var shake = new List<float> { 0f, 0f }; for (int i = 0; i < 16; i++) { shake.Add(0.35f + i * 0.09f); shake.Add(i % 2 == 0 ? 1.1f : -1.1f); } shake.Add(1.9f); shake.Add(0f);
             Turn(sc, "Chest", U, shake.ToArray()).Spring(8f, 0.6f);
             Turn(sc, "Spine", R, 0f, 0f, 0.3f, -4f, 2.0f, -2f).Spring(4f, 0.75f);
@@ -227,10 +242,8 @@ namespace MiSidePeaceMode
 
             // no idea: her shoulders up, both palms out
             var sh = new Motion { Name = "@shrug", Length = 2.1f, FadeIn = 0.22f, FadeOut = 0.55f };
-            Arms(sh, 3.6f, 0.04f, (0f, DownU, DownF), (0.45f, V(0.36f, -0.9f, 0.16f), V(0.42f, 0.36f, 0.82f)), (1.2f, V(0.36f, -0.9f, 0.16f), V(0.42f, 0.32f, 0.82f)), (1.7f, DownU, DownF));
-            Turn(sh, "Right wrist", F, 0f, 0f, 0.45f, -28f, 1.2f, -26f, 1.7f, 0f).Late(0.08f);
-            Turn(sh, "Left wrist", F, 0f, 0f, 0.45f, 28f, 1.2f, 26f, 1.7f, 0f).Late(0.12f);
-            OpenHand(sh, "R", 0.6f); OpenHand(sh, "L", 0.6f);
+            Arms(sh, 3.6f, 0.04f, (0f, DownU, DownF), (0.45f, V(0.1f, -0.99f, 0.05f), V(0.35f, 0.12f, 0.9f)), (1.2f, V(0.1f, -0.99f, 0.07f), V(0.33f, 0.07f, 0.92f)), (1.7f, DownU, DownF));
+            foreach (var x in new[] { "R", "L" }) { Hand(sh, x, null, V(0, 0, 0), V(0.65f, 0f, 0.75f), V(0f, 1f, 0.15f), 0f, 0f, 0.4f, 1f, 1.2f, 1f, 1.65f, 0f); SoftHand(sh, x); }
             Shrug(sh, 0f, 0f, 0.42f, 11f, 1.1f, 10f, 1.6f, 0f);
             Turn(sh, "Head", F, 0f, 0f, 0.45f, 9f, 1.2f, 8f, 1.7f, 0f).Late(0.06f).Spring(3.4f, 0.75f);
             Shift(sh, "Hips", (0f, 0f, 0f, 0f), (0.45f, 1.4f, -0.6f, 0f), (1.6f, 0f, 0f, 0f));
@@ -243,11 +256,29 @@ namespace MiSidePeaceMode
             for (int i = 0; i < 30; i++)
             {
                 float t = 0.9f + i * 0.95f, s = i % 2 == 0 ? 1f : -1f, a = i % 8 >= 6 ? 0.6f : 1f;   // (a smaller sway now and then)
-                hip.Add((t, 3.2f * s * a, -0.9f, 0f));
-                hd.Add(t); hd.Add(6f * s * a); ch.Add(t); ch.Add(-2f * s * a);
+                hip.Add((t - 0.47f, 0f, 0.2f, 0f)); hip.Add((t, 4.4f * s * a, -1.6f, 0f));   // (low at each side, up through the middle)
+                hd.Add(t); hd.Add(8f * s * a); ch.Add(t); ch.Add(-3.5f * s * a);
                 hr.Add(t); hr.Add(s < 0 ? 9f * a : 0f); hl.Add(t); hl.Add(s > 0 ? 9f * a : 0f);
             }
-            Arms(si, 2f, 0.05f, (0f, DownU, DownF), (1.0f, V(0.22f, -0.94f, 0.24f), V(-0.55f, 0.2f, 0.8f)), (29f, V(0.22f, -0.94f, 0.24f), V(-0.55f, 0.2f, 0.8f)));
+            var arms = new List<(float, Vector3, Vector3)> { (0f, DownU, DownF) }; var held = new List<float> { 0f, 0f, 1f, 1f };
+            Vector3 cu = V(0.24f, -0.92f, 0.3f), cf = V(-0.6f, 0.3f, 0.75f);
+            for (int i = 0; i < 4; i++)
+            {
+                float t = 0.9f + (i * 8 + 2) * 0.95f;     // (the beats of the sway)
+                if (t > 27f) break;
+                arms.Add((i == 0 ? 1f : t - 4.5f, cu, cf)); arms.Add((t, cu, cf));
+                arms.Add((t + 0.8f, V(0.5f, -0.78f, 0.38f), V(0.42f, 0.3f, 0.85f))); arms.Add((t + 1.9f, V(0.56f, -0.72f, 0.4f), V(0.5f, 0.42f, 0.75f)));
+                arms.Add((t + 2.8f, cu, cf));
+                held.AddRange(new[] { t, 1f, t + 0.45f, 0f, t + 2.2f, 0f, t + 2.9f, 1f });
+            }
+            arms.Add((29f, cu, cf));
+            Arms(si, 2f, 0.05f, arms.ToArray());
+            foreach (var x in new[] { "R", "L" })
+            {
+                Hand(si, x, null, V(0, 0, 0), V(0.45f, 0.45f, 0.75f), V(-0.1f, 0.8f, -0.5f), 0f, 0f, 1f, 1f);
+                SoftHand(si, x);
+            }
+            Clasp(si, -0.04f, held.ToArray());
             Turn(si, "Head", F, hd.ToArray()).Late(0.12f).Spring(2f, 0.85f);
             Turn(si, "Chest", F, ch.ToArray()).Late(0.05f).Spring(2f, 0.85f);
             Heel(si, "R", hr.ToArray()); Heel(si, "L", hl.ToArray());
