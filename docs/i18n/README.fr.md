@@ -6,6 +6,8 @@
 
 **Mod de fan non officiel**
 
+<img src="../media/hero.webp" width="560" alt="">
+
 </div>
 
 [한국어](../../README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [Русский](README.ru.md) · [Русскій (дореформенный)](README.ru-old.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Български](README.bg.md) · [Қазақша](README.kk.md) · [Srpski](README.sr-Latn.md) · [Hrvatski](README.hr.md) · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · [Polski](README.pl.md) · [Magyar](README.hu.md) · [Română](README.ro.md) · [Deutsch](README.de.md) · **Français** · [Italiano](README.it.md) · [Español](README.es.md) · [Español (Latinoamérica)](README.es-419.md) · [Português (Portugal)](README.pt.md) · [Português (Brasil)](README.pt-BR.md) · [Svenska](README.sv.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [Filipino](README.fil.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [العربية](README.ar.md) · [العربية (مصر)](README.ar-EG.md) · [فارسی](README.fa.md)
@@ -14,9 +16,31 @@
 
 **⬇ Télécharger et installer (gratuit, avec un installateur)** — [github.com/O3O-2022/MiSide-PeaceMode/releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) · [Nexus Mods](https://www.nexusmods.com/miside/mods/809)
 
-**▶ YouTube** — [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (CC: Français)
+**▶ YouTube** — [youtu.be/pzwBGRHeBeE](https://youtu.be/pzwBGRHeBeE) (v1.1.4) · [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (v1.1, CC: Français)
 
 Présentation de « Mode Pacifique », un mod de fan pour MiSide (AIHASTO) : une journée avec l'une des sept Mita, sans horreur.
+
+<img src="../media/mita_crazy.webp" width="110" alt=""><img src="../media/mita_kind.webp" width="110" alt=""><img src="../media/mita_cap.webp" width="110" alt=""><img src="../media/mita_mila.webp" width="110" alt=""><img src="../media/mita_sleepy.webp" width="110" alt=""><img src="../media/mita_short.webp" width="110" alt=""><img src="../media/mita_chibi.webp" width="110" alt="">
+
+## Nouveautés de la v1.1.6
+
+- Sur le canapé, elle tient le livre ouvert à deux mains et tourne les pages ; devant la télé ou quand elle somnole, ses mains reposent sur ses genoux
+- Nouvelles poses photo : signe V, bras levés, doigt sur le menton, mains jointes par timidité
+- Elle vous regarde, et dans ses émotions (rire, bouderie, surprise, timidité…) ses mains touchent vraiment son visage, ses bras et ses hanches
+- Corrigé : elle restait longtemps immobile devant le canapé, des trous apparaissaient aux épaules du gilet de Mila
+
+<table>
+<tr>
+<td align="center"><img src="../media/sofa_read.webp" width="340" alt=""></td>
+<td align="center"><img src="../media/ui_photo_en.webp" width="340" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/photo_poses.webp" width="700" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/emotions.webp" width="700" alt=""></td>
+</tr>
+</table>
 
 ## Nouveautés de la v1.1
 
@@ -33,19 +57,7 @@ Présentation de « Mode Pacifique », un mod de fan pour MiSide (AIHASTO) : une
 - Gemini et ChatGPT pour le chat IA (votre propre clé API)
 - Elle réagit aux caresses, compliments et cadeaux par des gestes ; câlins, main dans la main et coucher fluides
 
-<table>
-<tr>
-<td align="center"><img src="../media/v11_photo.gif" width="300"></td>
-<td align="center"><img src="../media/v11_menu.gif" width="300"></td>
-</tr>
-<tr>
-<td align="center"><img src="../media/v11_album.gif" width="300"></td>
-<td align="center"><img src="../media/v11_diary.jpg" width="300"></td>
-</tr>
-<tr>
-<td align="center" colspan="2"><img src="../media/v11_plant.jpg" width="620"></td>
-</tr>
-</table>
+<div align="center"><img src="../media/ui_menu_en.webp" width="560" alt=""></div>
 
 - Discussions, questions, caresses, câlins, main dans la main, compliments, lunettes, tenues
 - Pierre-feuille-ciseaux, mots enchaînés, devinettes, cham-cham-cham, cache-cache, photos, jeu de cartes
@@ -62,13 +74,13 @@ Présentation de « Mode Pacifique », un mod de fan pour MiSide (AIHASTO) : une
 
 ## Installation
 
-<img src="../media/setup_en.png" width="520" alt="MiSide Peace Mode Setup">
+<div align="center"><img src="../media/svg/install.svg" width="760" alt="1 Download, 2 Install, 3 Play"></div>
 
 1. Téléchargez **MiSidePeaceMode-Setup** depuis la page [Releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) et lancez-le.
 2. Cliquez sur **Installer** : le programme trouve le dossier du jeu et ajoute BepInEx (le chargeur de mods) s'il manque.
 3. Lancez le jeu avec le bouton **Lancer le jeu** ou le raccourci du bureau, puis choisissez **Mode Pacifique** dans le menu principal.
 
-Toutes les fonctionnalités, avec des GIF, sont dans le [README principal](../../README.md) (en coréen).
+Toutes les fonctionnalités, avec des GIF, sont dans le [GUIDE](../GUIDE.md) (en coréen).
 
 ---
 

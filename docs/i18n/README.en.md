@@ -6,6 +6,8 @@
 
 **Unofficial fan mod**
 
+<img src="../media/hero.webp" width="560" alt="">
+
 </div>
 
 [한국어](../../README.md) · **English** · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [Русский](README.ru.md) · [Русскій (дореформенный)](README.ru-old.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Български](README.bg.md) · [Қазақша](README.kk.md) · [Srpski](README.sr-Latn.md) · [Hrvatski](README.hr.md) · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · [Polski](README.pl.md) · [Magyar](README.hu.md) · [Română](README.ro.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Español](README.es.md) · [Español (Latinoamérica)](README.es-419.md) · [Português (Portugal)](README.pt.md) · [Português (Brasil)](README.pt-BR.md) · [Svenska](README.sv.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [Filipino](README.fil.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [العربية](README.ar.md) · [العربية (مصر)](README.ar-EG.md) · [فارسی](README.fa.md)
@@ -14,9 +16,31 @@
 
 **⬇ Download and install (free, with an installer)** — [github.com/O3O-2022/MiSide-PeaceMode/releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) · [Nexus Mods](https://www.nexusmods.com/miside/mods/809)
 
-**▶ YouTube** — [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (CC: English)
+**▶ YouTube** — [youtu.be/pzwBGRHeBeE](https://youtu.be/pzwBGRHeBeE) (v1.1.4) · [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (v1.1, CC: English)
 
 An introduction to 'Peaceful Mode', a fan-made mod for MiSide (AIHASTO): spend a day with one of seven Mitas, with no horror.
+
+<img src="../media/mita_crazy.webp" width="110" alt=""><img src="../media/mita_kind.webp" width="110" alt=""><img src="../media/mita_cap.webp" width="110" alt=""><img src="../media/mita_mila.webp" width="110" alt=""><img src="../media/mita_sleepy.webp" width="110" alt=""><img src="../media/mita_short.webp" width="110" alt=""><img src="../media/mita_chibi.webp" width="110" alt="">
+
+## New in v1.1.6
+
+- On the sofa she holds an open book in both hands and turns the pages; her hands rest in her lap while she watches TV or dozes
+- New photo poses: a V sign, arms thrown up, a finger on her chin, hands together when shy
+- She looks at you, and in her emotions (laughing, pouting, surprised, shy…) her hands really touch her face, arms and hips
+- Fixed: standing still in front of the sofa, holes at the shoulders of Mila's cardigan
+
+<table>
+<tr>
+<td align="center"><img src="../media/sofa_read.webp" width="340" alt=""></td>
+<td align="center"><img src="../media/ui_photo_en.webp" width="340" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/photo_poses.webp" width="700" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/emotions.webp" width="700" alt=""></td>
+</tr>
+</table>
 
 ## New in v1.1
 
@@ -33,19 +57,7 @@ An introduction to 'Peaceful Mode', a fan-made mod for MiSide (AIHASTO): spend a
 - Gemini and ChatGPT for the AI chat (your own API key)
 - She reacts to pats, compliments and gifts with gestures; hugs, holding hands and bedtime play smoothly
 
-<table>
-<tr>
-<td align="center"><img src="../media/v11_photo.gif" width="300"></td>
-<td align="center"><img src="../media/v11_menu.gif" width="300"></td>
-</tr>
-<tr>
-<td align="center"><img src="../media/v11_album.gif" width="300"></td>
-<td align="center"><img src="../media/v11_diary.jpg" width="300"></td>
-</tr>
-<tr>
-<td align="center" colspan="2"><img src="../media/v11_plant.jpg" width="620"></td>
-</tr>
-</table>
+<div align="center"><img src="../media/ui_menu_en.webp" width="560" alt=""></div>
 
 - Talk, questions, head pats, hugs, holding hands, compliments, glasses, outfits
 - Rock-paper-scissors, word chain, riddles, cham-cham-cham, hide and seek, photos, the card game
@@ -62,13 +74,13 @@ An introduction to 'Peaceful Mode', a fan-made mod for MiSide (AIHASTO): spend a
 
 ## Install
 
-<img src="../media/setup_en.png" width="520" alt="MiSide Peace Mode Setup">
+<div align="center"><img src="../media/svg/install.svg" width="760" alt="1 Download, 2 Install, 3 Play"></div>
 
 1. Download **MiSidePeaceMode-Setup** from [Releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) and run it.
 2. Press **Install**: it finds the game folder and adds BepInEx (the mod loader) if it is missing.
 3. Start the game with **Start the game** or the desktop shortcut, then pick **Peaceful Mode** in the main menu.
 
-Every feature, with a GIF each, is in the [main README](../../README.md) (Korean).
+Every feature, with a GIF each, is in the [GUIDE](../GUIDE.md) (Korean).
 
 ---
 

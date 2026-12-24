@@ -6,6 +6,8 @@
 
 **Neslužbeni fanovski mod**
 
+<img src="../media/hero.webp" width="560" alt="">
+
 </div>
 
 [한국어](../../README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [Русский](README.ru.md) · [Русскій (дореформенный)](README.ru-old.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Български](README.bg.md) · [Қазақша](README.kk.md) · [Srpski](README.sr-Latn.md) · **Hrvatski** · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · [Polski](README.pl.md) · [Magyar](README.hu.md) · [Română](README.ro.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Español](README.es.md) · [Español (Latinoamérica)](README.es-419.md) · [Português (Portugal)](README.pt.md) · [Português (Brasil)](README.pt-BR.md) · [Svenska](README.sv.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [Filipino](README.fil.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [العربية](README.ar.md) · [العربية (مصر)](README.ar-EG.md) · [فارسی](README.fa.md)
@@ -14,9 +16,31 @@
 
 **⬇ Preuzimanje i instalacija (besplatno, s instalacijskim programom)** — [github.com/O3O-2022/MiSide-PeaceMode/releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) · [Nexus Mods](https://www.nexusmods.com/miside/mods/809)
 
-**▶ YouTube** — [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (CC: Hrvatski)
+**▶ YouTube** — [youtu.be/pzwBGRHeBeE](https://youtu.be/pzwBGRHeBeE) (v1.1.4) · [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (v1.1, CC: Hrvatski)
 
 Predstavljamo „Miran način igranja“, fanovski mod za MiSide (AIHASTO): dan s jednom od sedam Mita, bez horora.
+
+<img src="../media/mita_crazy.webp" width="110" alt=""><img src="../media/mita_kind.webp" width="110" alt=""><img src="../media/mita_cap.webp" width="110" alt=""><img src="../media/mita_mila.webp" width="110" alt=""><img src="../media/mita_sleepy.webp" width="110" alt=""><img src="../media/mita_short.webp" width="110" alt=""><img src="../media/mita_chibi.webp" width="110" alt="">
+
+## Novo u v1.1.6
+
+- Na kauču drži otvorenu knjigu objema rukama i okreće stranice; dok gleda TV ili drijema, ruke su joj u krilu
+- Nove poze za fotografiranje: znak V, podignute ruke, prst na bradi, sramežljivo sklopljene ruke
+- Gleda vas, a u emocijama (smijeh, durenje, iznenađenje, sram…) ruke joj zaista dodiruju lice, ruke i struk
+- Ispravljeno: dugo stajanje ispred kauča, rupe na ramenima Miline veste
+
+<table>
+<tr>
+<td align="center"><img src="../media/sofa_read.webp" width="340" alt=""></td>
+<td align="center"><img src="../media/ui_photo_en.webp" width="340" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/photo_poses.webp" width="700" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/emotions.webp" width="700" alt=""></td>
+</tr>
+</table>
 
 ## Novo u v1.1
 
@@ -33,19 +57,7 @@ Predstavljamo „Miran način igranja“, fanovski mod za MiSide (AIHASTO): dan 
 - Gemini i ChatGPT za AI chat (vlastiti API ključ)
 - Gestama reagira na maženje, komplimente i darove; zagrljaji, držanje za ruke i spavanje teku glatko
 
-<table>
-<tr>
-<td align="center"><img src="../media/v11_photo.gif" width="300"></td>
-<td align="center"><img src="../media/v11_menu.gif" width="300"></td>
-</tr>
-<tr>
-<td align="center"><img src="../media/v11_album.gif" width="300"></td>
-<td align="center"><img src="../media/v11_diary.jpg" width="300"></td>
-</tr>
-<tr>
-<td align="center" colspan="2"><img src="../media/v11_plant.jpg" width="620"></td>
-</tr>
-</table>
+<div align="center"><img src="../media/ui_menu_en.webp" width="560" alt=""></div>
 
 - Razgovor, pitanja, maženje, zagrljaji, držanje za ruke, pohvale, naočale, odjeća
 - Kamen-škare-papir, igra riječi, zagonetke, čam-čam-čam, skrivača, fotografije, kartaška igra
@@ -62,13 +74,13 @@ Predstavljamo „Miran način igranja“, fanovski mod za MiSide (AIHASTO): dan 
 
 ## Instalacija
 
-<img src="../media/setup_en.png" width="520" alt="MiSide Peace Mode Setup">
+<div align="center"><img src="../media/svg/install.svg" width="760" alt="1 Download, 2 Install, 3 Play"></div>
 
 1. Preuzmite **MiSidePeaceMode-Setup** sa stranice [Releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) i pokrenite ga.
 2. Kliknite **Install**: program pronalazi mapu igre i dodaje BepInEx (učitavač modova) ako ga nema.
 3. Pokrenite igru gumbom **Start the game** ili prečacem na radnoj površini te odaberite **Miran način igranja** u glavnom izborniku.
 
-Sve značajke s GIF-ovima nalaze se u [glavnom README](../../README.md) (na korejskom).
+Sve značajke s GIF-ovima nalaze se u [GUIDE](../GUIDE.md) (na korejskom).
 
 ---
 

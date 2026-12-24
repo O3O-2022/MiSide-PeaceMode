@@ -6,6 +6,8 @@
 
 **Bản mod không chính thức của người hâm mộ**
 
+<img src="../media/hero.webp" width="560" alt="">
+
 </div>
 
 [한국어](../../README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [Русский](README.ru.md) · [Русскій (дореформенный)](README.ru-old.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Български](README.bg.md) · [Қазақша](README.kk.md) · [Srpski](README.sr-Latn.md) · [Hrvatski](README.hr.md) · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · [Polski](README.pl.md) · [Magyar](README.hu.md) · [Română](README.ro.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Español](README.es.md) · [Español (Latinoamérica)](README.es-419.md) · [Português (Portugal)](README.pt.md) · [Português (Brasil)](README.pt-BR.md) · [Svenska](README.sv.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [Filipino](README.fil.md) · **Tiếng Việt** · [ไทย](README.th.md) · [العربية](README.ar.md) · [العربية (مصر)](README.ar-EG.md) · [فارسی](README.fa.md)
@@ -14,9 +16,31 @@
 
 **⬇ Tải về và cài đặt (miễn phí, có trình cài đặt)** — [github.com/O3O-2022/MiSide-PeaceMode/releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) · [Nexus Mods](https://www.nexusmods.com/miside/mods/809)
 
-**▶ YouTube** — [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (CC: Tiếng Việt)
+**▶ YouTube** — [youtu.be/pzwBGRHeBeE](https://youtu.be/pzwBGRHeBeE) (v1.1.4) · [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (v1.1, CC: Tiếng Việt)
 
 Giới thiệu "Chế Độ Bình Yên", bản mod do người hâm mộ làm cho MiSide (AIHASTO): một ngày bên một trong bảy Mita, không kinh dị.
+
+<img src="../media/mita_crazy.webp" width="110" alt=""><img src="../media/mita_kind.webp" width="110" alt=""><img src="../media/mita_cap.webp" width="110" alt=""><img src="../media/mita_mila.webp" width="110" alt=""><img src="../media/mita_sleepy.webp" width="110" alt=""><img src="../media/mita_short.webp" width="110" alt=""><img src="../media/mita_chibi.webp" width="110" alt="">
+
+## Mới trong v1.1.6
+
+- Trên sofa, cô ấy cầm quyển sách mở bằng cả hai tay và lật trang; khi xem TV hay ngủ gật, hai tay đặt trên đùi
+- Tư thế chụp ảnh mới: chữ V, giơ cao hai tay, ngón tay chạm cằm, chắp tay ngượng ngùng
+- Cô ấy nhìn bạn, và khi thể hiện cảm xúc (cười, dỗi, ngạc nhiên, ngượng…) tay thật sự chạm vào mặt, cánh tay và hông
+- Đã sửa: đứng yên rất lâu trước sofa, lỗ thủng ở vai áo cardigan của Mila
+
+<table>
+<tr>
+<td align="center"><img src="../media/sofa_read.webp" width="340" alt=""></td>
+<td align="center"><img src="../media/ui_photo_en.webp" width="340" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/photo_poses.webp" width="700" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/emotions.webp" width="700" alt=""></td>
+</tr>
+</table>
 
 ## Mới trong v1.1
 
@@ -33,19 +57,7 @@ Giới thiệu "Chế Độ Bình Yên", bản mod do người hâm mộ làm ch
 - Gemini và ChatGPT cho chat AI (API key của bạn)
 - Phản ứng bằng cử chỉ với xoa đầu, lời khen và quà; ôm, nắm tay và đi ngủ mượt mà
 
-<table>
-<tr>
-<td align="center"><img src="../media/v11_photo.gif" width="300"></td>
-<td align="center"><img src="../media/v11_menu.gif" width="300"></td>
-</tr>
-<tr>
-<td align="center"><img src="../media/v11_album.gif" width="300"></td>
-<td align="center"><img src="../media/v11_diary.jpg" width="300"></td>
-</tr>
-<tr>
-<td align="center" colspan="2"><img src="../media/v11_plant.jpg" width="620"></td>
-</tr>
-</table>
+<div align="center"><img src="../media/ui_menu_en.webp" width="560" alt=""></div>
 
 - Trò chuyện, hỏi đáp, xoa đầu, ôm, nắm tay, khen ngợi, đeo kính, thay đồ
 - Oẳn tù tì, nối từ, câu đố mẹo, cham-cham-cham, trốn tìm, chụp ảnh, trò chơi bài
@@ -62,13 +74,13 @@ Giới thiệu "Chế Độ Bình Yên", bản mod do người hâm mộ làm ch
 
 ## Cài đặt
 
-<img src="../media/setup_en.png" width="520" alt="MiSide Peace Mode Setup">
+<div align="center"><img src="../media/svg/install.svg" width="760" alt="1 Download, 2 Install, 3 Play"></div>
 
 1. Tải **MiSidePeaceMode-Setup** từ trang [Releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) rồi chạy.
 2. Bấm **Install**: chương trình tìm thư mục game và thêm BepInEx (trình nạp mod) nếu chưa có.
 3. Mở game bằng nút **Start the game** hoặc lối tắt trên màn hình, rồi chọn **Chế Độ Bình Yên** ở menu chính.
 
-Mọi tính năng kèm GIF có trong [README chính](../../README.md) (tiếng Hàn).
+Mọi tính năng kèm GIF có trong [GUIDE](../GUIDE.md) (tiếng Hàn).
 
 ---
 

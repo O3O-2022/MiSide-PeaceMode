@@ -6,6 +6,8 @@
 
 **Mod tidak resmi buatan penggemar**
 
+<img src="../media/hero.webp" width="560" alt="">
+
 </div>
 
 [한국어](../../README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [Русский](README.ru.md) · [Русскій (дореформенный)](README.ru-old.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Български](README.bg.md) · [Қазақша](README.kk.md) · [Srpski](README.sr-Latn.md) · [Hrvatski](README.hr.md) · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · [Polski](README.pl.md) · [Magyar](README.hu.md) · [Română](README.ro.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Español](README.es.md) · [Español (Latinoamérica)](README.es-419.md) · [Português (Portugal)](README.pt.md) · [Português (Brasil)](README.pt-BR.md) · [Svenska](README.sv.md) · [Türkçe](README.tr.md) · **Bahasa Indonesia** · [Filipino](README.fil.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [العربية](README.ar.md) · [العربية (مصر)](README.ar-EG.md) · [فارسی](README.fa.md)
@@ -14,9 +16,31 @@
 
 **⬇ Unduh dan pasang (gratis, dengan penginstal)** — [github.com/O3O-2022/MiSide-PeaceMode/releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) · [Nexus Mods](https://www.nexusmods.com/miside/mods/809)
 
-**▶ YouTube** — [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (CC: Bahasa Indonesia)
+**▶ YouTube** — [youtu.be/pzwBGRHeBeE](https://youtu.be/pzwBGRHeBeE) (v1.1.4) · [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (v1.1, CC: Bahasa Indonesia)
 
 Memperkenalkan "Mode Damai", mod buatan penggemar untuk MiSide (AIHASTO): sehari bersama salah satu dari tujuh Mita, tanpa horor.
+
+<img src="../media/mita_crazy.webp" width="110" alt=""><img src="../media/mita_kind.webp" width="110" alt=""><img src="../media/mita_cap.webp" width="110" alt=""><img src="../media/mita_mila.webp" width="110" alt=""><img src="../media/mita_sleepy.webp" width="110" alt=""><img src="../media/mita_short.webp" width="110" alt=""><img src="../media/mita_chibi.webp" width="110" alt="">
+
+## Baru di v1.1.6
+
+- Di sofa ia memegang buku terbuka dengan kedua tangan dan membalik halamannya; saat menonton TV atau terkantuk-kantuk, tangannya di pangkuan
+- Pose foto baru: tanda V, kedua tangan terangkat, jari di dagu, tangan bertaut malu-malu
+- Ia menatapmu, dan dalam emosinya (tertawa, merajuk, terkejut, malu…) tangannya benar-benar menyentuh wajah, lengan, dan pinggang
+- Diperbaiki: berdiri diam lama di depan sofa, lubang di bahu kardigan Mila
+
+<table>
+<tr>
+<td align="center"><img src="../media/sofa_read.webp" width="340" alt=""></td>
+<td align="center"><img src="../media/ui_photo_en.webp" width="340" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/photo_poses.webp" width="700" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/emotions.webp" width="700" alt=""></td>
+</tr>
+</table>
 
 ## Baru di v1.1
 
@@ -33,19 +57,7 @@ Memperkenalkan "Mode Damai", mod buatan penggemar untuk MiSide (AIHASTO): sehari
 - Gemini dan ChatGPT untuk obrolan AI (API key sendiri)
 - Bereaksi dengan gerakan pada elusan, pujian, dan hadiah; pelukan, gandeng tangan, dan tidur berjalan mulus
 
-<table>
-<tr>
-<td align="center"><img src="../media/v11_photo.gif" width="300"></td>
-<td align="center"><img src="../media/v11_menu.gif" width="300"></td>
-</tr>
-<tr>
-<td align="center"><img src="../media/v11_album.gif" width="300"></td>
-<td align="center"><img src="../media/v11_diary.jpg" width="300"></td>
-</tr>
-<tr>
-<td align="center" colspan="2"><img src="../media/v11_plant.jpg" width="620"></td>
-</tr>
-</table>
+<div align="center"><img src="../media/ui_menu_en.webp" width="560" alt=""></div>
 
 - Mengobrol, bertanya, mengelus, memeluk, berpegangan tangan, memuji, kacamata, pakaian
 - Batu-gunting-kertas, sambung kata, tebak-tebakan, cham-cham-cham, petak umpet, foto, permainan kartu
@@ -62,13 +74,13 @@ Memperkenalkan "Mode Damai", mod buatan penggemar untuk MiSide (AIHASTO): sehari
 
 ## Pemasangan
 
-<img src="../media/setup_en.png" width="520" alt="MiSide Peace Mode Setup">
+<div align="center"><img src="../media/svg/install.svg" width="760" alt="1 Download, 2 Install, 3 Play"></div>
 
 1. Unduh **MiSidePeaceMode-Setup** dari halaman [Releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) lalu jalankan.
 2. Klik **Install**: program menemukan folder game dan menambahkan BepInEx (pemuat mod) jika belum ada.
 3. Mulai game dengan tombol **Start the game** atau pintasan desktop, lalu pilih **Mode Damai** di menu utama.
 
-Semua fitur beserta GIF ada di [README utama](../../README.md) (bahasa Korea).
+Semua fitur beserta GIF ada di [GUIDE](../GUIDE.md) (bahasa Korea).
 
 ---
 

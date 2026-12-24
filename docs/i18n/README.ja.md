@@ -6,6 +6,8 @@
 
 **非公式ファンMOD**
 
+<img src="../media/hero.webp" width="560" alt="">
+
 </div>
 
 [한국어](../../README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [Русский](README.ru.md) · [Русскій (дореформенный)](README.ru-old.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Български](README.bg.md) · [Қазақша](README.kk.md) · [Srpski](README.sr-Latn.md) · [Hrvatski](README.hr.md) · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · [Polski](README.pl.md) · [Magyar](README.hu.md) · [Română](README.ro.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Español](README.es.md) · [Español (Latinoamérica)](README.es-419.md) · [Português (Portugal)](README.pt.md) · [Português (Brasil)](README.pt-BR.md) · [Svenska](README.sv.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [Filipino](README.fil.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [العربية](README.ar.md) · [العربية (مصر)](README.ar-EG.md) · [فارسی](README.fa.md)
@@ -14,9 +16,31 @@
 
 **⬇ ダウンロードとインストール（無料・インストーラー付き）** — [github.com/O3O-2022/MiSide-PeaceMode/releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) · [Nexus Mods](https://www.nexusmods.com/miside/mods/809)
 
-**▶ YouTube** — [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (CC: 日本語)
+**▶ YouTube** — [youtu.be/pzwBGRHeBeE](https://youtu.be/pzwBGRHeBeE) (v1.1.4) · [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (v1.1, CC: 日本語)
 
 MiSide(AIHASTO)のファンメイドMOD「ピースフル・モード」の紹介です。ホラー展開なしで、7人のミタのうち1人と一日を過ごします。
+
+<img src="../media/mita_crazy.webp" width="110" alt=""><img src="../media/mita_kind.webp" width="110" alt=""><img src="../media/mita_cap.webp" width="110" alt=""><img src="../media/mita_mila.webp" width="110" alt=""><img src="../media/mita_sleepy.webp" width="110" alt=""><img src="../media/mita_short.webp" width="110" alt=""><img src="../media/mita_chibi.webp" width="110" alt="">
+
+## v1.1.6 の新機能
+
+- ソファでは開いた本を両手で持って読み、ときどきページをめくります。テレビを見るときや居眠りのときは手を膝に置きます
+- 新しい写真ポーズ：ピース、両手を上げてバンザイ、あごに指、恥ずかしそうに両手を合わせる
+- ミタがあなたを見つめます。笑う、すねる、驚く、照れるなどの感情で、手が本当に顔や腕、腰に触れます
+- 修正：ソファの前で立ち尽くす問題、ミラのカーディガンの肩に穴が見える問題
+
+<table>
+<tr>
+<td align="center"><img src="../media/sofa_read.webp" width="340" alt=""></td>
+<td align="center"><img src="../media/ui_photo_en.webp" width="340" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/photo_poses.webp" width="700" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/emotions.webp" width="700" alt=""></td>
+</tr>
+</table>
 
 ## v1.1 の新機能
 
@@ -33,19 +57,7 @@ MiSide(AIHASTO)のファンメイドMOD「ピースフル・モード」の紹�
 - AIチャットにGeminiとChatGPTが対応（自分のAPIキー）
 - なでる・褒める・プレゼントに仕草で反応、ハグ・手つなぎ・おやすみもスムーズに
 
-<table>
-<tr>
-<td align="center"><img src="../media/v11_photo.gif" width="300"></td>
-<td align="center"><img src="../media/v11_menu.gif" width="300"></td>
-</tr>
-<tr>
-<td align="center"><img src="../media/v11_album.gif" width="300"></td>
-<td align="center"><img src="../media/v11_diary.jpg" width="300"></td>
-</tr>
-<tr>
-<td align="center" colspan="2"><img src="../media/v11_plant.jpg" width="620"></td>
-</tr>
-</table>
+<div align="center"><img src="../media/ui_menu_en.webp" width="560" alt=""></div>
 
 - 会話、質問、なでる、ハグ、手をつなぐ、ほめる、メガネ、着替え
 - じゃんけん、しりとり、なぞなぞ、チャムチャムチャム、かくれんぼ、写真、カードゲーム
@@ -62,13 +74,13 @@ MiSide(AIHASTO)のファンメイドMOD「ピースフル・モード」の紹�
 
 ## インストール
 
-<img src="../media/setup_en.png" width="520" alt="MiSide Peace Mode Setup">
+<div align="center"><img src="../media/svg/install.svg" width="760" alt="1 Download, 2 Install, 3 Play"></div>
 
 1. [Releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) から **MiSidePeaceMode-Setup** をダウンロードして実行します。
 2. **インストール** を押すと、ゲームフォルダーを見つけ、BepInEx（MODローダー）がなければ自動で入れます。
 3. **ゲームを起動** ボタンかデスクトップのショートカットでゲームを起動し、メインメニューで **ピースフル・モード** を選びます。
 
-各機能のGIF付き紹介は[メインのREADME](../../README.md)（韓国語）にあります。
+各機能のGIF付き紹介は[GUIDE](../GUIDE.md)（韓国語）にあります。
 
 ---
 

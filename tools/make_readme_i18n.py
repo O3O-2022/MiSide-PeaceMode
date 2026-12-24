@@ -11,12 +11,13 @@ sys.path.insert(0, os.path.join(REPO, "tools", "video"))
 import assemble as A                       # (the texts in 34 languages, the glossary)
 from i18n_trailer import TR, DOWNLOAD, REPO_URL
 sys.path.insert(0, os.path.join(REPO, "tools"))
-from readme_v11_i18n import NEW11, GRID
+from readme_v11_i18n import NEW11
+from readme_v116_i18n import NEW116, GRID116, MITAS, heading
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "video"))
 from i18n_trailer12 import TR12   # (the bullets added after the v1.1 read-me: outfits, goals, Gemini/ChatGPT, gestures)
 
 REL = REPO_URL + "/releases/latest"
-VIDEO = "https://youtu.be/5HQ9LPRP9j4"   # (the v1.1 video: subtitles in every one of these languages; v1.0: mswlea_Ozpg)
+VIDEO = "https://youtu.be/pzwBGRHeBeE"   # (the v1.1.4 video; v1.1: 5HQ9LPRP9j4)
 # the pages' order, their file codes and the languages' own names
 ORDER = ["en", "ja", "zh", "zht", "ru", "ruold", "uk", "be", "bg", "kk", "sr", "hr", "cs", "sk", "pl", "hu", "ro", "de", "fr",
          "it", "es", "esla", "pt", "ptbr", "sv", "tr", "id", "fil", "vi", "th", "ar", "arz", "fa"]
@@ -227,23 +228,25 @@ def page(lang):
         '<img src="../media/banner.png" width="720" alt="MiSide Peace Mode">', "",
         f"# {title}", "",
         f"**{tr['unofficial']}**", "",
+        '<img src="../media/hero.webp" width="560" alt="">', "",
         "</div>", "",
         bar(lang, ""), "",
     ]
     body = [
         f"> **{tr['notofficial']}.** MiSide © AIHASTO.", "",
         f"**{DOWNLOAD[lang]}** — [{REPO_URL.replace('https://', '')}/releases]({REL}) · [Nexus Mods](https://www.nexusmods.com/miside/mods/809)", "",
-        f"**▶ YouTube** — [{VIDEO.replace('https://', '')}]({VIDEO}) (CC: {name})", "",
+        f"**▶ YouTube** — [{VIDEO.replace('https://', '')}]({VIDEO}) (v1.1.4) · [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (v1.1, CC: {name})", "",
         intro, "",
-        f"## {NEW11[lang][0]}", "",
-    ] + ["- " + x for x in NEW11[lang][1] + TR12.get(lang, TR12["ru"] if lang == "ruold" else TR12["en"])["readme"]] + [
-        "", GRID, "",
+        MITAS, "",
+        f"## {heading(NEW11[lang][0])}", "",
+    ] + ["- " + x for x in NEW116[lang]] + ["", GRID116, "", f"## {NEW11[lang][0]}", ""] + ["- " + x for x in NEW11[lang][1] + TR12.get(lang, TR12["ru"] if lang == "ruold" else TR12["en"])["readme"]] + [
+        "", '<div align="center"><img src="../media/ui_menu_en.webp" width="560" alt=""></div>', "",
         feats, "",
         f"## {h_install}", "",
-        '<img src="../media/setup_en.png" width="520" alt="MiSide Peace Mode Setup">', "",
+        '<div align="center"><img src="../media/svg/install.svg" width="760" alt="1 Download, 2 Install, 3 Play"></div>', "",
     ] + [f"{i}. {s}" for i, s in enumerate(steps, 1)] + [
         "",
-        more.format(main="../../README.md"), "",
+        re.sub(r"\[[^\]]*\](?=\(\.\./GUIDE\.md)", "[GUIDE]", more.format(main="../GUIDE.md")), "",
         "---", "",
         foot.splitlines()[0] + "  ",
         foot.splitlines()[-1],
@@ -268,9 +271,5 @@ else:
     anchor = "**⬇ ["
     assert s.count(anchor) == 1
     s = s.replace(anchor, block + "\n\n" + anchor)
-if VIDEO not in s:   # (the video's link, next to the download link)
-    a = " · [설치 방법](#설치)"
-    assert s.count(a) == 1
-    s = s.replace(a, f" · **▶ [영상 · Video]({VIDEO})**" + a)
 open(p, "w", encoding="utf-8", newline="\n").write(s)
 print(len(ORDER), "pages in", out)

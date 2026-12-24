@@ -6,6 +6,8 @@
 
 **Неофициальный фанатский мод**
 
+<img src="../media/hero.webp" width="560" alt="">
+
 </div>
 
 [한국어](../../README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · **Русский** · [Русскій (дореформенный)](README.ru-old.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Български](README.bg.md) · [Қазақша](README.kk.md) · [Srpski](README.sr-Latn.md) · [Hrvatski](README.hr.md) · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · [Polski](README.pl.md) · [Magyar](README.hu.md) · [Română](README.ro.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Español](README.es.md) · [Español (Latinoamérica)](README.es-419.md) · [Português (Portugal)](README.pt.md) · [Português (Brasil)](README.pt-BR.md) · [Svenska](README.sv.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [Filipino](README.fil.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [العربية](README.ar.md) · [العربية (مصر)](README.ar-EG.md) · [فارسی](README.fa.md)
@@ -14,9 +16,31 @@
 
 **⬇ Скачать и установить (бесплатно, есть установщик)** — [github.com/O3O-2022/MiSide-PeaceMode/releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) · [Nexus Mods](https://www.nexusmods.com/miside/mods/809)
 
-**▶ YouTube** — [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (CC: Русский)
+**▶ YouTube** — [youtu.be/pzwBGRHeBeE](https://youtu.be/pzwBGRHeBeE) (v1.1.4) · [youtu.be/5HQ9LPRP9j4](https://youtu.be/5HQ9LPRP9j4) (v1.1, CC: Русский)
 
 Знакомство с «Мирный режим» — фанатским модом для MiSide (AIHASTO): день с одной из семи Мит, без хоррора.
+
+<img src="../media/mita_crazy.webp" width="110" alt=""><img src="../media/mita_kind.webp" width="110" alt=""><img src="../media/mita_cap.webp" width="110" alt=""><img src="../media/mita_mila.webp" width="110" alt=""><img src="../media/mita_sleepy.webp" width="110" alt=""><img src="../media/mita_short.webp" width="110" alt=""><img src="../media/mita_chibi.webp" width="110" alt="">
+
+## Новое в v1.1.6
+
+- На диване она держит открытую книгу обеими руками и перелистывает страницы; когда смотрит телевизор или дремлет, руки лежат на коленях
+- Новые позы для фото: знак V, руки вверх, палец у подбородка, сложенные от смущения руки
+- Она смотрит на вас, а в эмоциях (смех, обида, удивление, смущение…) её руки действительно касаются лица, плеч и талии
+- Исправлено: она подолгу стояла перед диваном, на плечах кардигана Милы были видны дыры
+
+<table>
+<tr>
+<td align="center"><img src="../media/sofa_read.webp" width="340" alt=""></td>
+<td align="center"><img src="../media/ui_photo_en.webp" width="340" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/photo_poses.webp" width="700" alt=""></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="../media/emotions.webp" width="700" alt=""></td>
+</tr>
+</table>
 
 ## Новое в v1.1
 
@@ -33,19 +57,7 @@
 - Gemini и ChatGPT для ИИ-чата (свой API-ключ)
 - Она реагирует жестами на поглаживания, комплименты и подарки; объятия, руки и сон работают плавно
 
-<table>
-<tr>
-<td align="center"><img src="../media/v11_photo.gif" width="300"></td>
-<td align="center"><img src="../media/v11_menu.gif" width="300"></td>
-</tr>
-<tr>
-<td align="center"><img src="../media/v11_album.gif" width="300"></td>
-<td align="center"><img src="../media/v11_diary.jpg" width="300"></td>
-</tr>
-<tr>
-<td align="center" colspan="2"><img src="../media/v11_plant.jpg" width="620"></td>
-</tr>
-</table>
+<div align="center"><img src="../media/ui_menu_en.webp" width="560" alt=""></div>
 
 - Разговоры, вопросы, поглаживания, объятия, прогулки за руку, похвала, очки, наряды
 - Камень-ножницы-бумага, игра в слова, загадки, чам-чам-чам, прятки, фото, карточная игра
@@ -62,13 +74,13 @@
 
 ## Установка
 
-<img src="../media/setup_en.png" width="520" alt="MiSide Peace Mode Setup">
+<div align="center"><img src="../media/svg/install.svg" width="760" alt="1 Download, 2 Install, 3 Play"></div>
 
 1. Скачайте **MiSidePeaceMode-Setup** со страницы [Releases](https://github.com/O3O-2022/MiSide-PeaceMode/releases/latest) и запустите.
 2. Нажмите **Установить**: программа найдёт папку игры и добавит BepInEx (загрузчик модов), если его нет.
 3. Запустите игру кнопкой **Запустить игру** или ярлыком на рабочем столе и выберите **Мирный режим** в главном меню.
 
-Все возможности с GIF — в [основном README](../../README.md) (на корейском).
+Все возможности с GIF — в [GUIDE](../GUIDE.md) (на корейском).
 
 ---
 
