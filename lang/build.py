@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 TOKENS = re.compile(r"\{\w*|\[player\]")   # {name (a format like {2:00} may change)
 
 # not in source.tsv: the diary joiner (Loc.T(", ")) and the peace page's back button (the game's own word)
-EXTRA = {"en": {", ": ", and ", "돌아가기": "Back"}, "ja": {", ": "、", "돌아가기": "戻る"}, "zh": {", ": "，还", "돌아가기": "返回"}}
+EXTRA = {"en": {", ": ", and ", "돌아가기": "Back"}, "ja": {", ": "、", "돌아가기": "戻る"}, "zh": {", ": "，还", "돌아가기": "返回"}, "tr": {", ": ", ", "돌아가기": "Geri"}}
 
 
 def unesc(s):

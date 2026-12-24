@@ -86,9 +86,39 @@ namespace MiSidePeaceMode
             ("什么桥下面没有水？", "立交桥", new[] { "石桥", "木桥" }),
         };
 
-        static string[][] Chains => Loc.Lang switch { "en" => WordChainsEn, "ja" => WordChainsJa, "zh" => WordChainsZh, _ => WordChains };
-        static string[] Decoys => Loc.Lang switch { "en" => WordDecoysEn, "ja" => WordDecoysJa, "zh" => WordDecoysZh, _ => WordDecoys };
-        static (string q, string a, string[] wrong)[] RiddleSet => Loc.Lang switch { "en" => RiddlesEn, "ja" => RiddlesJa, "zh" => RiddlesZh, _ => Riddles };
+        // Turkish: kelime zinciri, last letter to first letter (all lower case, no word ends in ğ)
+        static readonly string[][] WordChainsTr =
+        {
+            new[] { "elma", "armut", "tavşan", "nane", "elbise", "ekmek", "kedi", "ispanak", "kalem", "masa" },
+            new[] { "kitap", "pasta", "ayna", "ayı", "ırmak", "kuş", "şeker", "reçel", "limon", "nohut", "top" },
+            new[] { "ay", "yıldız", "zil", "lamba", "araba", "ayakkabı", "ıslık", "kar", "roket" },
+            new[] { "gitar", "radyo", "orman", "nehir", "robot", "tavuk", "kurabiye", "erik", "kiraz" },
+            new[] { "piyano", "odun", "nergis", "saat", "tost", "tren", "nar", "rüya", "ayva" },
+        };
+        static readonly string[] WordDecoysTr = { "muz", "şapka", "bulut", "mum", "düğme", "kaşık", "çorap", "kek", "yastık", "pencere", "mektup", "balon", "kalp", "kurdele", "çiçek", "defter", "tabak", "fincan", "sabun", "bisküvi" };
+
+        static readonly (string q, string a, string[] wrong)[] RiddlesTr =
+        {
+            ("Dişleri var ama ısırmaz. Nedir?", "Tarak", new[] { "Testere", "Timsah" }),
+            ("Kurudukça ıslanan şey nedir?", "Havlu", new[] { "Sünger", "Yağmur" }),
+            ("Akrebi var ama sokmaz. Nedir?", "Saat", new[] { "Çöl", "Akvaryum" }),
+            ("Kullanmadan önce kırılması gereken şey nedir?", "Yumurta", new[] { "Söz", "Pencere" }),
+            ("Hep yükselir ama hiç inmez. Nedir?", "Yaş", new[] { "Balon", "Uçurtma" }),
+            ("Boynu var ama başı yok. Nedir?", "Şişe", new[] { "Gömlek", "Kuğu" }),
+            ("Tek gözü var ama göremez. Nedir?", "İğne", new[] { "Korsan", "Tepegöz" }),
+            ("Delik deşik ama suyu tutar. Nedir?", "Sünger", new[] { "File", "Kova" }),
+            ("Ayakları var ama yürüyemez. Nedir?", "Masa", new[] { "Yılan", "Kuş" }),
+            ("Sen yürürsün o yürür, hep peşinden gelir. Nedir?", "Gölge", new[] { "Kedi", "Rüzgar" }),
+            ("İçinden aldıkça büyüyen şey nedir?", "Çukur", new[] { "Pasta", "Ağaç" }),
+            ("Dili yok ama her şeyi anlatır. Nedir?", "Kitap", new[] { "Balık", "Kapı" }),
+            ("Gece gelir, gündüz kaybolur. Nedir?", "Yıldızlar", new[] { "Bulutlar", "Kuşlar" }),
+            ("İki kardeş yan yana durur ama birbirini hiç görmez. Nedir?", "Gözler", new[] { "Eller", "Ayaklar" }),
+            ("Önünde durunca sana benzer. Nedir?", "Ayna", new[] { "Fotoğraf", "Pencere" }),
+        };
+
+        static string[][] Chains => Loc.Lang switch { "en" => WordChainsEn, "ja" => WordChainsJa, "zh" => WordChainsZh, "tr" => WordChainsTr, _ => WordChains };
+        static string[] Decoys => Loc.Lang switch { "en" => WordDecoysEn, "ja" => WordDecoysJa, "zh" => WordDecoysZh, "tr" => WordDecoysTr, _ => WordDecoys };
+        static (string q, string a, string[] wrong)[] RiddleSet => Loc.Lang switch { "en" => RiddlesEn, "ja" => RiddlesJa, "zh" => RiddlesZh, "tr" => RiddlesTr, _ => Riddles };
 
         // the letter / syllable a word ends and starts with (English: case doesn't matter)
         static string Last(string w) => Loc.Lang == "en" ? w.Substring(w.Length - 1).ToLowerInvariant() : w.Substring(w.Length - 1);
