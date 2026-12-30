@@ -179,6 +179,7 @@ namespace MiSidePeaceMode
 
         // The game's own stop ends your seated animation but leaves your body in it: up from the sofa you stood there with your
         // body still sitting in the air, until something else moved it. Its animator starts afresh (standing).
+        internal static bool DevStillBody;
         void StandYourBody()
         {
             After(0.05f, () =>
@@ -188,9 +189,12 @@ namespace MiSidePeaceMode
                 try
                 {
                     string Now() => string.Join("+", an.GetCurrentAnimatorClipInfo(0).Where(c => c.clip != null).Select(c => c.clip.name));
-                    var was = Now();
+                    var was = Now(); float speed = an.speed;
+                    // (cutting the carrot holds your body's clips still between the strokes: ended in the middle, they stayed
+                    // still - you bent over the board without a head, and stood through the next sofa or meal)
+                    if (!DevStillBody) an.speed = 1f;
                     an.Rebind(); an.Update(0f);
-                    Plugin.Log.LogInfo($"[peace] your body: {was} -> {Now()}");
+                    Plugin.Log.LogInfo($"[peace] your body: {was} -> {Now()} (speed {speed:0.##})");
                 }
                 catch (Exception e) { Plugin.Log.LogWarning("[peace] your body: " + e.Message); }
             });

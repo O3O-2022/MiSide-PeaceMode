@@ -1,5 +1,11 @@
 # 변경 내역 · Changelog
 
+## v1.1.8 (2026-12-30)
+
+**고친 것 · Fixed**
+- **v1.1.7의 카메라 문제**: 식사, 카드 게임, 요리(당근 썰기), 잠 같은 장면에서 카메라가 머리에서 떨어져 머리 없는 내 몸이 보이고, 식사 뒤에 화면이 굳던 문제 · **The camera bug of v1.1.7**: in meals, the card game, cooking (cutting carrots) and bed the camera came off your head and showed your body without a head, and it could lock up after a meal
+- 당근을 썰다가 그만두면 다음에 소파에 앉을 때 선 채로 남고, 다 썬 뒤에 머리 없는 내 몸이 도마 위로 굽어 보이던 문제 · If you stopped cutting the carrot half way you stayed standing at the next sofa scene, and after cutting your body stayed bent over the board without a head
+
 ## v1.1.7 (2026-12-25)
 
 **고친 것 · Fixed**

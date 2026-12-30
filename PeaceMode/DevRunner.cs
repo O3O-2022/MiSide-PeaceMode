@@ -530,6 +530,18 @@ namespace MiSidePeaceMode
         float tapUntil = -1f;
         readonly List<(string what, float until, float seen)> pendingPicks = new List<(string, float, float)>();
 
+        // how far the picture is from your own head (metres): some 0.1-0.3 whenever it sits where it should
+        static float DevCamToHead(PlayerMove p)
+        {
+            try
+            {
+                foreach (var a in p.GetComponentsInChildren<Animator>(true))
+                    if (a.isHuman) { var h = a.GetBoneTransform(HumanBodyBones.Head); if (h != null) return Vector3.Distance(h.position, p.mainCamera.position); }
+            }
+            catch { }
+            return -1f;
+        }
+
         void Run(string cmd)
         {
             var parts = cmd.Split(' ', 2);
@@ -1016,7 +1028,7 @@ namespace MiSidePeaceMode
                     if (pmv == null) break;
                     var camT = pmv.mainCamera;
                     Plugin.Log.LogInfo($"[dev] camstate {arg}: bodyYaw={pmv.transform.eulerAngles.y:0.0} camYaw={(camT != null ? camT.eulerAngles.y : -1):0.0} camPitch={(camT != null ? camT.eulerAngles.x : -1):0.0} " +
-                                       $"rotX={pmv.rotX:0.0} rotY={pmv.rotY:0.0} other={(pmv.cameraOtherTarget != null ? pmv.cameraOtherTarget.name : "-")} otherLerp={pmv.timeCameraOtherTargetLerp:0.00} " +
+                                       $"camToHead={DevCamToHead(pmv):0.00} rotX={pmv.rotX:0.0} rotY={pmv.rotY:0.0} other={(pmv.cameraOtherTarget != null ? pmv.cameraOtherTarget.name : "-")} otherLerp={pmv.timeCameraOtherTargetLerp:0.00} " +
                                        $"animRun={pmv.animationRun} dontMove={pmv.dontMove} stopMouse={pmv.stopMouseMove} camParent={(camT != null && camT.parent != null ? camT.parent.name : "-")} fwdDot={(camT != null ? Vector3.Dot(Vector3.ProjectOnPlane(camT.forward, Vector3.up).normalized, pmv.transform.forward) : 0):0.00} body={pmv.transform.position} cam={(camT != null ? camT.position.ToString() : "-")}");
                     break;
                 }
@@ -1509,7 +1521,7 @@ namespace MiSidePeaceMode
                     break;
                 }
                 case "motion": PeaceDirector.Instance?.DevMotion(arg); break;   // motion @nod: one of our own animations (PeaceMotion)
-                case "blendtest": PeaceDirector.DevNoCarry = arg.Contains("carry"); PeaceDirector.DevOldStart = arg.Contains("start"); PeaceDirector.DevOldStove = arg.Contains("stove"); break;   // blendtest carry|start|stove: that one as it was
+                case "blendtest": PeaceDirector.DevNoCarry = arg.Contains("carry"); PeaceDirector.DevOldStart = arg.Contains("start"); PeaceDirector.DevOldStove = arg.Contains("stove"); PeaceDirector.DevHeadNull = arg.Contains("headnull"); PeaceDirector.DevStillBody = arg.Contains("stillbody"); break;   // blendtest carry|start|stove: that one as it was
                 case "meshdump": PeaceDirector.Instance?.DevMeshDump(arg); break;   // meshdump <session> <name>: see DevMesh.cs
                 case "hand": PeaceDirector.Instance?.DevHand(arg); break;   // hand @pout 0 at x y z (see DevHand)
                 case "freeze": PeaceDirector.DevFreeze = arg == "off" ? -1f : float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;   // freeze <s>|off: our motions held at that time

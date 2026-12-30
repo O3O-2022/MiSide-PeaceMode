@@ -66,7 +66,10 @@ namespace MiSidePeaceMode
             }
             var d = look - startAt; d.y = 0;
             float yaw = Quaternion.LookRotation(d.sqrMagnitude > 0.01f ? d : Vector3.forward).eulerAngles.y;
-            pm.fixHead = null;
+            // (pm.fixHead stays: it is the point in your head the camera sits on whenever you are in a clip. Cleared here in v1.1.7,
+            // meals, cards, cooking and bed left the camera hanging in the room and PlayerMove failing on every frame.)
+            if (DevRunner.Active) Plugin.Log.LogInfo("[peace] start: fixHead " + (pm.fixHead != null ? Util.PathOf(pm.fixHead) : "-"));
+            if (DevHeadNull) pm.fixHead = null;
             pm.positionPlayerSave = startAt; pm.rotationPlayerSave = Quaternion.Euler(0f, yaw, 0f);
             try { if (pm.animationRun) pm.AnimationStopFull(); } catch { }
             try { pm.LookStop(); } catch { }

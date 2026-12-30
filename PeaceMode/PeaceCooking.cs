@@ -316,6 +316,7 @@ namespace MiSidePeaceMode
             carrotDone = true;
             Did("cook");
             Plugin.Log.LogInfo("[cook] carrot cut");
+            StandUpFromBoard(Time.time + 6f);
             AddAff(2);
             // the carrot is done: she turns to you, then you eat together
             Play((IList<Line>)L.CookDone ?? new Line[0], () =>
@@ -323,6 +324,17 @@ namespace MiSidePeaceMode
                 cooking = false;
                 fadeTarget = 1f;
                 afterFade = () => { ClearCookingProps(); MealSceneAtTable(); };
+            });
+        }
+
+        // the knife laid down, your body stands up again: it stayed bent over the board, seen from above without a head
+        void StandUpFromBoard(float until)
+        {
+            After(0.1f, () =>
+            {
+                if (pm == null || Time.time > until) return;
+                if (pm.animationRun) { StandUpFromBoard(until); return; }
+                StandYourBody();
             });
         }
 

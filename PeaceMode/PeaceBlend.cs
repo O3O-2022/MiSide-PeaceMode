@@ -31,7 +31,7 @@ namespace MiSidePeaceMode
 
         readonly List<CarryBone> carryBones = new List<CarryBone>();
         Transform carryOf;
-        public static bool DevNoCarry, DevOldStart, DevOldStove;
+        public static bool DevNoCarry, DevOldStart, DevOldStove, DevHeadNull;
         bool carryWorld; Vector3 hipsWorld; Quaternion hipsTurn;   // (she herself is put somewhere else: her hips from where they were seen)
         float carryDt, carrySum; Vector3 carryRoot;
         bool carryChanging;
