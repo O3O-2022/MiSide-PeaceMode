@@ -3,6 +3,7 @@
   MiSidePeaceMode-v<version>.zip         for installing by hand: extracted into the game folder
 In both: a release build of the plugin (PeaceMode/bin_release: built here with -p:PeaceDev=false, no dev tools - an
 antivirus took dev builds, which carry screen/audio recorders, for a trojan) and the launcher .bat.
+Nothing is built unless tools/release_check.py passed with all seven Mitas and exactly this source.
 usage: python tools/make_release.py"""
 import os, re, subprocess, sys, zipfile
 
@@ -41,6 +42,12 @@ def find_game():
         if os.path.exists(os.path.join(g, "MiSideFull.exe")): return g
     sys.exit("MiSide not found (for the build references)")
 
+import release_check
+left = release_check.missing_for_release()
+if left:
+    sys.exit("Not checked with this source: " + ", ".join(left) + "\nRun: python tools/release_check.py"
+             + ("" if len(left) == len(release_check.MITAS) else " --mita " + ",".join(left)))
+
 RELEASE_DLL = os.path.join(REPO, "PeaceMode", "bin_release", "MiSidePeaceMode.dll")
 subprocess.run(["dotnet", "build", os.path.join(REPO, "PeaceMode", "MiSidePeaceMode.csproj"), "-c", "Release",
                 "-o", os.path.dirname(RELEASE_DLL), "-p:PeaceDev=false", f"-p:GameDir={find_game()}"], check=True)
@@ -52,4 +59,11 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     z.write(os.path.join(REPO, "tools", "launch", "MiSide Peace Mode.bat"), "MiSide Peace Mode.bat")
     z.writestr("MiSide Peace Mode - README.txt", README.replace("\n", "\r\n").encode("utf-8-sig"))
 print(out, os.path.getsize(out) // 1024, "KB")
+print("""Put this into the release's text (hidden there; the in-game notice shows it, at most 3 short changes, split by |):
+<!-- ingame
+ko: 첫째 | 둘째
+en: first | second
+ja: ...
+zh: ...
+-->""".encode(sys.stdout.encoding or "utf-8", "replace").decode(sys.stdout.encoding or "utf-8"))
 sys.exit(subprocess.run([sys.executable, os.path.join(REPO, "tools", "installer", "build.py")]).returncode)

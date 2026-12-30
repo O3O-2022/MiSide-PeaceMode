@@ -32,6 +32,13 @@ namespace MiSidePeaceMode
             Loc.Init(PeaceMode.Language.Value);   // (the game's language may have just been changed in its options)
             try { Setup(__instance); }
             catch (Exception e) { Plugin.Log.LogError("[peace] menu setup failed: " + e); }
+            try
+            {
+                var list = Util.FindDeepAll("Button PeaceMode")?.gameObject;
+                MenuBadge.MenuStarted(list);
+                UpdateNotice.MenuStarted(list);
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[update] " + e.Message); }
         }
 
         // If the button's own navigation didn't open the page, open it ourselves.
@@ -39,6 +46,7 @@ namespace MiSidePeaceMode
         static void MenuUpdate()
         {
             try { OverlayGuard.Tick(false); } catch (Exception e) { Plugin.Log.LogError("[peace] overlay guard: " + e); }
+            try { MenuBadge.Tick(); UpdateNotice.Tick(); } catch (Exception e) { UpdateNotice.Stop(e); }
             if (openCheckAt < 0 || Time.unscaledTime < openCheckAt) return;
             openCheckAt = -1f;
             Plugin.Log.LogInfo($"[peace] peace button clicked: page {(page == null ? "gone" : page.activeInHierarchy ? "open" : "not open")}, {PersonaButtons.Count} Mitas, language {Loc.Lang}");

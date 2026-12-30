@@ -416,6 +416,7 @@ namespace MiSidePeaceMode
                 new MenuItem("언어") { Step = d => { SwitchLanguage(Langs[Turn(li, d, Langs.Length)]); ReopenSettings(); }, Hint = LangNames[li] == "게임 언어" ? Loc.T("게임 언어") : LangNames[li] },
                 new MenuItem("내 이름") { Hint = string.IsNullOrWhiteSpace(name) ? PlayerName() : name.Trim() },
                 new MenuItem("내 생일") { Hint = string.IsNullOrWhiteSpace(bday) ? Loc.T("없음") : bday.Trim() },
+                new MenuItem("새 버전 알림") { Step = _ => { PeaceMode.UpdateCheck.Value = !PeaceMode.UpdateCheck.Value; ReopenSettings(); }, Hint = Loc.T(PeaceMode.UpdateCheck.Value ? "켜짐" : "꺼짐") },
                 new MenuItem("AI 대화") { Sub = true, Hint = Loc.T(PeaceMode.AiEnabled.Value ? "켜짐" : "꺼짐") },
                 new MenuItem("그만두기") { Back = true },
             };
@@ -431,6 +432,7 @@ namespace MiSidePeaceMode
                 () => { SwitchLanguage(Langs[(li + 1) % Langs.Length]); ReopenSettings(); },
                 () => StartTyping(Typing.Name),
                 () => StartTyping(Typing.Birthday),
+                () => { PeaceMode.UpdateCheck.Value = !PeaceMode.UpdateCheck.Value; ReopenSettings(); },
                 OpenAiMenu,
                 () => { },
             };

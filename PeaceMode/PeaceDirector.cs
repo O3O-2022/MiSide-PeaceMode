@@ -734,6 +734,8 @@ namespace MiSidePeaceMode
         // nothing playing: no lines, no fade, no staged scene (dev scripts wait for this)
         public bool DevMenuUp => MenuOpen && !busy && queue.Count == 0;
         public bool DevIdle => ready && freeMode && !busy && !cardGame && !tvGame && !GameRunning && !MenuOpen && !pendingMenu && queue.Count == 0 && fadeTarget <= 0f && fadeVal <= 0.001f && afterFade == null && (!posed || showcasing) && photoStage == 0 && pendingWall.Count == 0;
+        // what keeps DevIdle from being true (a scripted wait that ran out says so in the log)
+        public string DevIdleWhy => $"ready={ready} freeMode={freeMode} busy={busy} card={cardGame} tv={tvGame} game={GameRunning} menu={MenuOpen}/{pendingMenu} lines={queue.Count} fade={fadeTarget:0.0}/{fadeVal:0.00}/{afterFade != null} posed={posed}/{showcasing} photo={photoStage} wall={pendingWall.Count}";
         // recording: Mita stands at (mx, mz) facing you, you stand at (px, pz) looking at her
         bool showcasing;
         public void DevPitch(float pitch)

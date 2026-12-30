@@ -1,5 +1,12 @@
 # 변경 내역 · Changelog
 
+## v1.1.9 (2026-12-30)
+
+**새로운 것 · New**
+- **적용 표시**: 모드가 켜지면 메인 메뉴 오른쪽 아래에 "평화 모드 v1.1.9 적용됨"이 보임 · **A sign that it works**: when the mod is running, the bottom right corner of the main menu says "Peace Mode v1.1.9 is on"
+- **새 버전 알림**: 새 버전이 나오면 메인 메뉴에서 바뀐 점과 함께 알려 줌(받으러 가기 · 나중에 · 이 버전 건너뛰기). 자동으로 받거나 설치하지 않음 · **New version notice**: the main menu tells you when a newer version is out and what changed (download, later, skip this one). Nothing is downloaded or installed by itself
+- 이 알림을 위해 게임을 켤 때 한 번 GitHub에 최신 버전을 물어봄. 설정의 "새 버전 알림"에서 끌 수 있고, 인터넷이 없으면 그냥 넘어감 · For this the mod asks GitHub for the latest version once per start. You can turn it off in the settings, and without internet it is simply skipped
+
 ## v1.1.8 (2026-12-30)
 
 **고친 것 · Fixed**

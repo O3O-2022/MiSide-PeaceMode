@@ -189,6 +189,8 @@ namespace MiSidePeaceMode
         public static ConfigEntry<float> UiScale;
         public static ConfigEntry<bool> MitaMarker;
         public static ConfigEntry<bool> UiSounds;
+        public static ConfigEntry<bool> UpdateCheck;
+        public static ConfigEntry<string> SkippedVersion;
         public static ConfigEntry<string> PlayerName;
         public static ConfigEntry<string> Language;
         // "자유롭게 말하기": a local language model server (OpenAI chat API)
@@ -211,6 +213,8 @@ namespace MiSidePeaceMode
             PlayerName = cfg.Bind("PeaceMode", "PlayerName", "", "미타가 부르는 내 이름. 비워 두면 1장에서 입력한 이름, 그것도 없으면 '플레이어'");
             Language = cfg.Bind("PeaceMode", "Language", "auto", "평화 모드의 언어 / Language / 言語 / 语言: auto (게임 언어를 따름 / follows the game), ko, en, ja, zh");
             Birthday = cfg.Bind("PeaceMode", "Birthday", "", "내 생일 (MM-dd, 예: 03-14). 그날 처음 들어가면 미타가 축하해 줍니다. 비워 두면 없음 / your birthday as MM-dd");
+            UpdateCheck = cfg.Bind("PeaceMode", "UpdateCheck", true, "게임을 켤 때 한 번 GitHub에서 새 버전이 있는지 보고 메인 메뉴에서 알려 줍니다. 자동으로 받거나 설치하지 않습니다. / check GitHub for a new version once per start (never installs anything)");
+            SkippedVersion = cfg.Bind("PeaceMode", "SkippedVersion", "", "'이 버전 건너뛰기'를 누른 버전 / the version you chose to skip");
             AiEnabled = cfg.Bind("AiChat", "Enabled", false, "대화하기 메뉴에 '자유롭게 말하기'(로컬 AI 모델과 자유 대화)를 켭니다. 아래 주소에서 AI 서버가 돌아가고 있어야 합니다.");
             AiEndpoint = cfg.Bind("AiChat", "Endpoint", "http://127.0.0.1:11434/v1/chat/completions", "OpenAI 방식 채팅 API 주소 (Ollama 기본값. Gemini: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions, ChatGPT: https://api.openai.com/v1/chat/completions, llama.cpp 서버: http://127.0.0.1:8080/v1/chat/completions, LM Studio: http://127.0.0.1:1234/v1/chat/completions)");
             AiModel = cfg.Bind("AiChat", "Model", "", "서버에서 쓸 모델 이름 (예: Ollama의 모델 태그). llama.cpp처럼 하나만 띄우는 서버면 비워도 됩니다.");

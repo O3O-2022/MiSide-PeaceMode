@@ -515,7 +515,7 @@ namespace MiSidePeaceMode
                 var pd = PeaceDirector.Instance;
                 bool waiting = waitImports ? (pd == null || !pd.DevImportsDone) : waitReady ? (pd == null || !pd.DevReady) : (pd == null || !pd.DevIdle);
                 if (waiting && Time.realtimeSinceStartup < waitIdleUntil) return;
-                if (waiting) Plugin.Log.LogWarning("[dev] " + (waitReady ? "waitready" : "waitidle") + " timed out");
+                if (waiting) Plugin.Log.LogWarning("[dev] " + (waitImports ? "waitimports" : waitReady ? "waitready" : "waitidle") + " timed out: " + (pd != null ? pd.DevIdleWhy : "no peace mode"));
                 waitIdleUntil = 0f; waitReady = false; waitImports = false;
             }
             if (camframeLeft > 0 || camshotPath != null || recLeft > 0) return;   // let captures finish, however slow the frames are
@@ -638,6 +638,7 @@ namespace MiSidePeaceMode
                     if (MenuMissing(cmd)) break;
                     PeaceMode.Start(arg.Length > 0 ? arg : null);
                     break;
+                case "update": UpdateNotice.Dev(arg); break;
                 case "menupeace":
                 {
                     if (MenuMissing(cmd)) break;
